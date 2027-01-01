@@ -42,7 +42,7 @@ header{display:flex;flex-direction:column;gap:2px}
 .eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
 h1{font-family:var(--f-display);font-weight:700;font-size:34px;line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
 .sub{color:var(--muted);font-size:13px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
 .tabs button{font-family:var(--f-display);font-size:19px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:10px;border:0;background:var(--surface);color:var(--ink);cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:14px}
@@ -101,6 +101,18 @@ details[open] summary{margin-bottom:12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ok);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:6}
 #fallback{width:100%;min-height:160px;font-family:var(--f-mono);font-size:12px}
 @media (prefers-reduced-motion:no-preference){.chip,.tabs button{transition:background .15s,border-color .15s}}
+.psum{font-size:14px;color:var(--muted);margin:0 0 12px}
+.pm{border:1.5px solid var(--line,#ccd);border-radius:8px;margin:0 0 10px;background:var(--surface)}
+.pm.cur{border-color:var(--orange)}
+.pm summary{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;cursor:pointer;font-family:var(--f-display);font-size:19px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.pn{font-family:var(--f-mono);font-size:13px;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--ink)}
+.pn.full{background:var(--ok);color:#fff}.pn.late{background:#c0392b;color:#fff}
+.pg{padding:0 14px 12px}.ph{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.pg ul{list-style:none;margin:0;padding:0}.pg li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--line,#ccd)}
+.pg li:first-child{border-top:0}.pc input{width:20px;height:20px;accent-color:var(--ok)}
+.pl{flex:1;text-align:left;background:none;border:0;padding:2px 0;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.pl small{font-family:var(--f-mono);font-size:10px;color:var(--muted);margin-left:4px}
+.pg li.ok .pl{color:var(--muted);text-decoration:line-through}.pd{font-family:var(--f-mono);font-size:11px;color:var(--ok)}
 </style>
 
 <div class="wrap">
@@ -114,6 +126,7 @@ details[open] summary{margin-bottom:12px}
   <div class="tabs" role="tablist">
     <button role="tab" id="tabDrill" aria-selected="true">Talim · Drill</button>
     <button role="tab" id="tabTrain" aria-selected="false">Eğitim · Training</button>
+    <button role="tab" id="tabPlan" aria-selected="false">Yıllık Plan</button>
   </div>
 
   <section class="panel">
@@ -149,7 +162,9 @@ details[open] summary{margin-bottom:12px}
     <div class="note" id="topicNote"></div>
   </section>
 
-  <label>Ek not (kayda eklenir)<textarea id="extra" placeholder="Örn: Yeni katılan 2 personel ilk kez katıldı."></textarea></label>
+  <section class="panel" id="planPanel" hidden><div id="planBody"></div></section>
+
+  <label id="extraWrap">Ek not (kayda eklenir)<textarea id="extra" placeholder="Örn: Yeni katılan 2 personel ilk kez katıldı."></textarea></label>
 
   <article class="record" id="record" aria-live="polite"></article>
   <textarea id="fallback" hidden readonly></textarea>
@@ -180,7 +195,7 @@ const sub=(o,map)=>{let en=o.en,tr=o.tr;for(const [k,v] of Object.entries(map)){
 /* ---------------- FIRE ---------------- */
 const FIRE_AREAS=[
 {n:T("Cargo Holds","Ambarlar"),
- locs:[T("No.1 Cargo Hold","1 No.lu Ambar"),T("No.2 Cargo Hold","2 No.lu Ambar"),T("No.3 Cargo Hold","3 No.lu Ambar"),T("No.4 Cargo Hold","4 No.lu Ambar"),T("No.5 Cargo Hold","5 No.lu Ambar"),T("No.3 Hold, hatch cover hydraulic area","3 No.lu Ambar, ambar kapağı hidrolik bölgesi"),T("No.2 Hold, bilge well area","2 No.lu Ambar, sintine kuyusu bölgesi"),T("No.4 Hold, tank top","4 No.lu Ambar, tank üstü"),T("No.1 Hold, forward bulkhead","1 No.lu Ambar, baş perde"),T("No.5 Hold, aft access trunk","5 No.lu Ambar, kıç giriş kuyusu"),T("No.2 Hold, ventilation trunk","2 No.lu Ambar, havalandırma kanalı"),T("No.4 Hold, access hatch","4 No.lu Ambar, giriş kapağı"),T("No.3 Hold, topside tank area","3 No.lu Ambar, üst yan tank bölgesi"),T("No.1 Hold, hatch coaming area","1 No.lu Ambar, mezarna bölgesi")],
+ locs:[T("No.1 Cargo Hold","1 No.lu Ambar"),T("No.2 Cargo Hold","2 No.lu Ambar"),T("No.1 Hold, hatch cover hydraulic area","1 No.lu Ambar, ambar kapağı hidrolik bölgesi"),T("No.2 Hold, bilge well area","2 No.lu Ambar, sintine kuyusu bölgesi"),T("No.1 Hold, tank top","1 No.lu Ambar, tank üstü"),T("No.2 Hold, tank top","2 No.lu Ambar, tank üstü"),T("No.1 Hold, forward bulkhead","1 No.lu Ambar, baş perde"),T("No.2 Hold, aft bulkhead (engine room side)","2 No.lu Ambar, kıç perde (makine dairesi tarafı)"),T("No.2 Hold, ventilation trunk","2 No.lu Ambar, havalandırma kanalı"),T("No.1 Hold, access hatch","1 No.lu Ambar, giriş kapağı"),T("No.1 Hold, hatch coaming area","1 No.lu Ambar, mezarna bölgesi"),T("No.2 Hold, access ladder trunk","2 No.lu Ambar, giriş merdiveni kuyusu")],
  causes:[T("self-heating of cargo","yükün kendiliğinden ısınması"),T("hot work spark near the ventilator","havalandırma yakınında sıcak çalışma kıvılcımı"),T("electrical fault in hold lighting","ambar aydınlatmasında elektrik arızası"),T("hydraulic oil leak onto a hot surface","sıcak yüzeye hidrolik yağ sızıntısı"),T("discarded cigarette","atılan sigara izmariti")],
  finders:[T("AB-1, sent to check after the smoke detection alarm on the bridge,","Köprüüstündeki duman dedektör alarmı üzerine kontrole gönderilen AB-1"),T("The C/O during his deck round","Güverte turundaki 2. Kaptan"),T("AB-2 on fire patrol","Yangın devriyesindeki AB-2")],
  isolate:T("Under the C/O, AB-1 and AB-2 close and seal ventilators, vent flaps and access hatches of the hold; C/E stops the hold fans and isolates hold lighting at the switchboard. Hatch covers kept CLOSED, the hold is not opened.","2. Kaptanın yönetiminde AB-1 ve AB-2 ambarın vantilatörlerini, havalandırma klapelerini ve giriş kapaklarını kapatıp sızdırmaz hale getirir; Başmühendis ambar fanlarını durdurur ve ambar aydınlatmasının elektriğini tablodan keser. Ambar kapakları KAPALI tutulur, ambar açılmaz."),
@@ -204,7 +219,7 @@ const FIRE_AREAS=[
  pump:T("emergency fire pump (tested)","acil yangın pompası (test edildi)"),
  equip:T("foam applicator, fixed CO2 system (simulated), local water mist system","köpük lansı, sabit CO2 sistemi (canlandırma), lokal su sisi sistemi")},
 {n:T("Deck Areas","Güverte"),
- locs:[T("Paint store, forecastle","Baş kasara boya deposu"),T("Bosun store","Lostromo deposu"),T("Forecastle mooring winch","Baş kasara palamar vinci"),T("Deck crane No.1 hydraulic power pack","1 No.lu güverte vinci hidrolik ünitesi"),T("Deck crane No.2 operator cabin","2 No.lu güverte vinci operatör kabini"),T("Deck crane No.3 slewing motor area","3 No.lu güverte vinci dönüş motoru bölgesi"),T("Deck crane No.4 hydraulic power pack","4 No.lu güverte vinci hidrolik ünitesi"),T("Chemical store","Kimyasal deposu"),T("Aft mooring rope store","Kıç halat deposu"),T("Lifeboat deck, battery charger","Filika güvertesi, akü şarj ünitesi"),T("Garbage storage area, poop deck","Kıç kasara çöp toplama alanı"),T("Hatch cover hydraulic power pack room","Ambar kapağı hidrolik ünite dairesi"),T("Gas cylinder store (O2 / acetylene)","Gaz tüpü deposu (oksijen / asetilen)"),T("Bunker station manifold","Yakıt alma (bunker) manifoldu")],
+ locs:[T("Paint store, forecastle","Baş kasara boya deposu"),T("Bosun store","Lostromo deposu"),T("Forecastle mooring winch","Baş kasara palamar vinci"),T("Deck crane hydraulic power pack","Güverte vinci hidrolik ünitesi"),T("Deck crane operator cabin","Güverte vinci operatör kabini"),T("Deck crane slewing motor area","Güverte vinci dönüş motoru bölgesi"),T("Chemical store","Kimyasal deposu"),T("Aft mooring rope store","Kıç halat deposu"),T("Lifeboat deck, battery charger","Filika güvertesi, akü şarj ünitesi"),T("Garbage storage area, poop deck","Kıç kasara çöp toplama alanı"),T("Hatch cover hydraulic power pack room","Ambar kapağı hidrolik ünite dairesi"),T("Gas cylinder store (O2 / acetylene)","Gaz tüpü deposu (oksijen / asetilen)"),T("Bunker station manifold","Yakıt alma (bunker) manifoldu")],
  causes:[T("hot work spark","sıcak çalışma kıvılcımı"),T("electrical short circuit","elektrik kısa devresi"),T("hydraulic oil leak onto a hot surface","sıcak yüzeye hidrolik yağ sızıntısı"),T("self-heating of oily rags","yağlı üstüpülerin kendiliğinden ısınması"),T("discarded cigarette","atılan sigara izmariti")],
  finders:[T("AB-1 on deck round","Güverte turundaki AB-1"),T("AB-2 on deck round","Güverte turundaki AB-2"),T("The C/O","2. Kaptan")],
  isolate:T("C/E isolates electrical and hydraulic supply to the area; weather-side accommodation doors and openings closed by {H}; Master alters course to put the fire downwind.","Başmühendis bölgenin elektrik ve hidrolik beslemesini keser; yaşam mahallinin rüzgâr tarafındaki kapı ve açıklıklar {H} tarafından kapatılır; Kaptan yangın rüzgâr altında kalacak şekilde rota değiştirir."),
@@ -396,16 +411,16 @@ function buildMob(c){const m=pick(MOB_SC,c.k);
 /* ---------------- OIL SPILL ---------------- */
 const OIL_SC=[
  T("Fuel oil overflows from No.2 FO tank vent on deck during bunkering.","Yakıt alımı sırasında 2 No.lu yakıt tankı havalandırmasından güverteye yakıt taşar."),
- T("Hydraulic hose of deck crane No.3 bursts, oil sprays onto the main deck.","3 No.lu güverte vincinin hidrolik hortumu patlar, yağ ana güverteye fışkırır."),
+ T("Hydraulic hose of the deck crane bursts, oil sprays onto the main deck.","Güverte vincinin hidrolik hortumu patlar, yağ ana güverteye fışkırır."),
  T("Leak from the starboard bunker manifold flange during bunkering.","Yakıt alımı sırasında sancak bunker manifold flanşından kaçak."),
- T("Hatch cover hydraulic pipe fails at No.4 Hold, oil reaches the scupper.","4 No.lu ambar kapağı hidrolik borusu patlar, yağ frengiye ulaşır."),
+ T("Hatch cover hydraulic pipe fails at No.2 Hold, oil reaches the scupper.","2 No.lu ambar kapağı hidrolik borusu patlar, yağ frengiye ulaşır."),
  T("Overflow on deck during internal FO transfer due to a sounding error.","Ölçüm hatası nedeniyle tanklar arası yakıt transferinde güverteye taşma."),
  T("Lube oil drum ruptures during store handling on the aft deck.","Kıç güvertede malzeme alımı sırasında yağ varili patlar.")];
 function buildOil(c){const s=pick(OIL_SC,c.k);return{
  scen:s,
  steps:[
   S(1,`Discovery: ${s.en}`,`Tespit: ${s.tr}`),
-  S(1,"Operation stopped immediately: C/E and the Oiler stop the pumps and close the valves, source isolated; Master informed.","Operasyon derhal durdurulur: Başmühendis ve Yağcı pompaları durdurur, valfleri kapatır, kaynak izole edilir; Kaptan bilgilendirilir."),
+  S(1,"Operation stopped immediately: C/E and the Oiler stop the pumps with the emergency trips of the fuel/sludge transfer pumps and close the valves, source isolated; Master informed.","Operasyon derhal durdurulur: Başmühendis ve Yağcı yakıt/sludge transfer pompalarını acil durdurma ile durdurur, valfleri kapatır, kaynak izole edilir; Kaptan bilgilendirilir."),
   S(1,'Alarm and PA: "Oil spill on deck, SOPEP team to muster. This is a drill." Smoking and hot work prohibited.','Alarm ve anons: "Güvertede yağ dökülmesi, SOPEP ekibi toplansın. Bu bir talimdir." Sigara ve sıcak çalışma yasaklanır.'),
   S(2,"SOPEP team (C/O in charge, AB-1, AB-2 and the Cook) musters with PPE (chemical suits, gloves, goggles, boots). AB-1 confirms scupper plugs in place; spill contained with absorbent booms.","SOPEP ekibi (sorumlu 2. Kaptan, AB-1, AB-2 ve Aşçı) KKD ile toplanır (kimyasal elbise, eldiven, gözlük, çizme). AB-1 frengi tapalarının takılı olduğunu teyit eder; dökülme emici bariyerlerle çevrelenir."),
   S(3,"AB-1, AB-2 and the Cook collect the oil with absorbent pads, sawdust and scoops; the Oiler rigs the portable pump into empty drums/tank; deck cleaned. No chemicals or oil washed overboard.","AB-1, AB-2 ve Aşçı yağı emici ped, talaş ve kürekle toplar; Yağcı portatif pompayı boş varillere/tanka bağlar; güverte temizlenir. Denize kimyasal veya yağ atılmaz."),
@@ -454,12 +469,12 @@ function buildDavit(c){const s=pick(DAVIT_SC,c.k);return{
 
 /* ---------------- ENCLOSED SPACE ---------------- */
 const ENC_SC=[
- {sp:T("No.3 Port water ballast tank","3 No.lu iskele balast tankı"),h:T("oxygen deficiency due to rusting","paslanma nedeniyle oksijen eksikliği"),ent:"AB1",att:"AB2"},
- {sp:T("No.4 Cargo Hold bottom (coal residue)","4 No.lu ambar dibi (kömür kalıntısı)"),h:T("oxygen depletion and CO/methane from cargo","yükten kaynaklanan oksijen azalması ve CO/metan"),ent:"AB2",att:"AB1"},
- {sp:T("Duct keel / pipe tunnel","Boru tüneli (duct keel)"),h:T("fall with head injury","düşme ve kafa yaralanması"),ent:"OL",att:"AB1"},
+ {sp:T("Wing tank B port (water ballast)","B iskele yan balast tankı"),h:T("oxygen deficiency due to rusting","paslanma nedeniyle oksijen eksikliği"),ent:"AB1",att:"AB2"},
+ {sp:T("No.2 Cargo Hold bottom (coal residue)","2 No.lu ambar dibi (kömür kalıntısı)"),h:T("oxygen depletion and CO/methane from cargo","yükten kaynaklanan oksijen azalması ve CO/metan"),ent:"AB2",att:"AB1"},
+ {sp:T("Forepeak tank","Baş pik tankı"),h:T("fall with head injury","düşme ve kafa yaralanması"),ent:"OL",att:"AB1"},
  {sp:T("Starboard chain locker","Sancak zincirlik"),h:T("fall from ladder, leg injury","merdivenden düşme, bacak yaralanması"),ent:"AB1",att:"AB2"},
- {sp:T("Cofferdam forward of the engine room","Makine dairesi önündeki koferdam"),h:T("fuel vapour, dizziness","yakıt buharı, baş dönmesi"),ent:"OL",att:"AB2"},
- {sp:T("Sewage holding tank","Pis su tankı"),h:T("H2S exposure","H2S maruziyeti"),ent:"OL",att:"AB1"}];
+ {sp:T("HFO bunker tank (centre), empty for inspection","Orta HFO bunker tankı, muayene için boş"),h:T("fuel vapour, dizziness","yakıt buharı, baş dönmesi"),ent:"OL",att:"AB2"},
+ {sp:T("Sanitary (sewage) tank","Pis su (sanitary) tankı"),h:T("H2S exposure","H2S maruziyeti"),ent:"OL",att:"AB1"}];
 function buildEnc(c){const e=pick(ENC_SC,c.k);
  const resc=["AB1","AB2","OL","O2"].filter(k=>k!==e.ent&&k!==e.att).slice(0,2);
  const E=CREW[e.ent],A=CREW[e.att],R1=CREW[resc[0]],R2=CREW[resc[1]];
@@ -591,18 +606,320 @@ function buildMe(c){const s=pick(ME_SC,c.k);return{scen:s,steps:[
   CK:["Muster station, messenger","Toplanma yeri, haberci"]}),
  equip:T("Emergency generator, emergency switchboard, NUC signals, VHF/UHF radios, anchoring equipment.","Acil jeneratör, acil tablo, NUC işaretleri, VHF/UHF telsizler, demirleme donanımı.")}}
 
+/* ---------------- RESCUE BOAT (monthly, SOLAS III/19.3.4.6) ---------------- */
+const RB_SC=[
+ T("Daylight, calm sea, at anchor; launching and manoeuvring around the ship.","Gündüz, sakin deniz, demirde; indirme ve gemi etrafında manevra."),
+ T("Drifting with engine stopped in open sea, light swell; recovery of a dummy from the water.","Açık denizde makine stop sürüklenirken, hafif soluğan; sudan manken kurtarma."),
+ T("Alongside, boat lowered on the offshore side; towing a liferaft practice.","Rıhtımda, dış bordadan bot indirilir; can salı yedekleme uygulaması."),
+ T("Late afternoon, reduced visibility expected; radio and searchlight check during manoeuvring.","Akşamüstü, görüş azalması bekleniyor; manevra sırasında telsiz ve projektör kontrolü."),
+ T("At anchor, moderate breeze; coming alongside the pilot ladder and the accommodation ladder.","Demirde, orta kuvvette rüzgâr; pilot çarmıhına ve iskele merdivenine yanaşma."),
+ T("Crew rotation: each boat crew member takes the helm in turn.","Personel rotasyonu: bot ekibindeki herkes sırayla dümene geçer.")];
+function buildRescue(c){const s=pick(RB_SC,c.k);return{
+ scen:T(`Rescue boat launching and manoeuvring in the water. ${s.en}`,`Kurtarma botunun suya indirilmesi ve suda manevrası. ${s.tr}`),
+ steps:[
+  S(1,"Master confirms weather, sea, traffic and depth are suitable and the ship is stopped or at anchor; drill announced on PA: \"Rescue boat drill. This is a drill.\"","Kaptan hava, deniz, trafik ve derinliğin uygun olduğunu, geminin stop veya demirde olduğunu teyit eder; anons yapılır: \"Kurtarma botu talimi. Bu bir talimdir.\""),
+  S(1,"Boat crew (C/O coxswain, AB-1, AB-2) muster at the rescue boat station with lifejackets, helmets and immersion suits as required; C/O checks painter, plugs, fuel, engine, radio and boat equipment.","Bot ekibi (dümenci 2. Kaptan, AB-1, AB-2) can yeleği, baret ve gerekiyorsa daldırma giysisiyle kurtarma botu istasyonunda toplanır; 2. Kaptan pruva halatı, tapa, yakıt, motor, telsiz ve bot teçhizatını kontrol eder."),
+  S(1,"C/E and the Oiler prepare the davit winch; engine test run on deck (cooling water supplied); UHF radio check between boat, davit and bridge.","Başmühendis ve Yağcı davit vincini hazırlar; motor güvertede denenir (soğutma suyu verilerek); bot, davit ve köprüüstü arasında UHF telsiz kontrolü yapılır."),
+  S(2,"Boat swung out and lowered to the embarkation deck; crew board; lowered to the water under control of the C/E. Painter kept tight, engine started, off-load release operated, painter slipped.","Bot dışarı alınır ve biniş güvertesine indirilir; ekip biner; Başmühendisin kontrolünde suya indirilir. Pruva halatı gergin tutulur, motor çalıştırılır, yüksüz kanca açılır, pruva halatı bırakılır."),
+  S(3,`Manoeuvring in the water: ahead/astern, turns, stopping, ${s.en.toLowerCase()} 2/O keeps radio contact and records times.`,`Suda manevra: ileri/geri, dönüşler, durma; ${s.tr.toLowerCase()} 2. Zabit telsiz irtibatını sürdürür ve saatleri kaydeder.`),
+  S(2,"Boat comes alongside, painter connected, falls hooked on and locked; hoisted to the stowed position by the C/E and the Oiler; crew disembark at the embarkation deck.","Bot bordaya yanaşır, pruva halatı bağlanır, matafora kancaları takılıp kilitlenir; Başmühendis ve Yağcı tarafından yerine alınır; ekip biniş güvertesinde çıkar."),
+  S(1,"Boat secured, engine flushed with fresh water, fuel topped up, equipment restowed. Master orders stand down; debrief and log entry (SOLAS III/19.3.4.6, monthly).","Bot emniyete alınır, motor tatlı suyla yıkanır, yakıt tamamlanır, teçhizat yerine konur. Kaptan talimi bitirir; değerlendirme ve jurnal kaydı (SOLAS III/19.3.4.6, aylık).")],
+ duties:DU({
+  MS:["Ship handling, lee for the boat, overall command","Gemi idaresi, bota rüzgâraltı sağlama, genel komuta"],
+  CO:["Coxswain, in charge of the rescue boat","Dümenci, kurtarma botu sorumlusu"],
+  O2:["Bridge radio link, times and log","Köprüüstü telsiz irtibatı, saatler ve kayıt"],
+  CE:["Davit winch and brake, lowering and hoisting","Davit vinci ve fren, indirme ve alma"],
+  OL:["Assists at the davit, painter and gripes","Davitte yardım, pruva halatı ve griplar"],
+  AB1:["Boat crew, bow man and painter","Bot ekibi, baş adamı ve pruva halatı"],
+  AB2:["Boat crew, engine and hooks","Bot ekibi, motor ve kancalar"],
+  CK:["Embarkation deck, first aid stand-by","Biniş güvertesi, ilk yardım hazırlığı"]}),
+ equip:T("Rescue boat with full equipment, davit and winch, painter, UHF radios, lifejackets, immersion suits, helmets, lifebuoy with line, searchlight.","Tam teçhizatlı kurtarma botu, davit ve vinç, pruva halatı, UHF telsizler, can yelekleri, daldırma giysileri, baretler, halatlı can simidi, projektör.")}}
+
+/* ---------------- LOSS OF PROPULSION (6 monthly) ---------------- */
+const PR_SC=[
+ T("Main engine stops due to fuel filter blockage while on passage in a TSS.","Trafik ayırım düzeninde seyirde yakıt filtresi tıkanması nedeniyle ana makine durur."),
+ T("Main engine emergency shutdown from high cooling water temperature in coastal waters.","Kıyı sularında yüksek soğutma suyu sıcaklığı nedeniyle ana makine acil durur."),
+ T("Propeller fouled by a floating rope while approaching the anchorage.","Demir yerine yaklaşırken yüzen bir halat pervaneye sarar."),
+ T("Loss of control air; main engine cannot be manoeuvred from the bridge or ECR.","Kontrol havası kaybı; ana makine köprüüstü veya kontrol odasından manevra edilemez.")];
+function buildProp(c){const s=pick(PR_SC,c.k);return{scen:s,steps:[
+  S(1,`Event: ${s.en} Engine alarm acknowledged; OOW informs the Master and the C/E.`,`Olay: ${s.tr} Makine alarmı kabul edilir; vardiya zabiti Kaptan ve Başmühendisi bilgilendirir.`),
+  S(1,"Master takes the con; position, set and drift, depth and traffic assessed; time to danger estimated.","Kaptan idareyi alır; mevki, akıntı ve sürüklenme, derinlik ve trafik değerlendirilir; tehlikeye kalan süre hesaplanır."),
+  S(1,"AB-2 displays NUC signals (2 all-round red lights / 2 black balls); 2/O informs VTS and nearby ships and sends Sécurité on VHF Ch.16 (simulated).","AB-2 kumanda altında olmayan gemi işaretlerini verir (2 kırmızı fener / 2 siyah top); 2. Zabit VTS ve yakındaki gemileri bilgilendirir, VHF Kanal 16'da Sécurité yapar (canlandırma)."),
+  S(1,"C/O and AB-1 go to the forecastle and prepare the anchor for letting go if depth allows; anchor cleared away, brake checked.","2. Kaptan ve AB-1 baş kasaraya gider, derinlik uygunsa demiri funda etmeye hazırlar; demir klara edilir, fren kontrol edilir."),
+  S(3,"C/E and the Oiler find the cause, carry out the repair (simulated) and prepare the main engine for restart; electrical supply to essential consumers kept on the generators.","Başmühendis ve Yağcı sebebi bulur, onarımı yapar (canlandırma) ve ana makineyi yeniden çalıştırmaya hazırlar; temel tüketicilerin elektriği jeneratörlerden sağlanır."),
+  S(1,"Master decides on towage assistance if repair takes longer than the time to danger; DPA informed (simulated).","Onarım tehlikeye kalan süreden uzun sürerse Kaptan römorkör yardımına karar verir; DPA bilgilendirilir (canlandırma)."),
+  S(1,"Main engine restarted and tested ahead/astern; NUC signals lowered, Sécurité cancelled, forecastle party stands down.","Ana makine yeniden çalıştırılır, ileri/geri denenir; NUC işaretleri indirilir, Sécurité iptal edilir, baş kasara ekibi döner."),
+  S(1,"Master orders stand down; debrief with all 8 crew; entries in deck and engine log books.","Kaptan talimi bitirir; 8 personelle değerlendirme; güverte ve makine jurnallerine kayıt.")],
+ duties:DU({
+  MS:["Command on the bridge, decisions on anchoring and towage","Köprüüstünde komuta, demirleme ve römorkör kararları"],
+  CO:["Forecastle, anchor ready","Baş kasara, demir hazır"],
+  O2:["VTS and VHF communication, position and drift plotting","VTS ve VHF haberleşmesi, mevki ve sürüklenme takibi"],
+  CE:["Fault finding, repair, M/E restart","Arıza tespiti, onarım, ana makineyi yeniden çalıştırma"],
+  OL:["Assists C/E in the engine room","Makine dairesinde Başmühendise yardım"],
+  AB1:["Forecastle with the C/O","2. Kaptanla baş kasarada"],
+  AB2:["NUC signals, lookout","NUC işaretleri, gözcü"],
+  CK:["Muster station, messenger","Toplanma yeri, haberci"]}),
+ equip:T("NUC signals, VHF/UHF radios, anchoring equipment, engine room tools and spares.","NUC işaretleri, VHF/UHF telsizler, demirleme donanımı, makine dairesi takım ve yedekleri.")}}
+
+/* ---------------- ISPS DRILLS (SSO = C/O) ---------------- */
+const ISPS_DU=o=>DU(Object.assign({
+  MS:["Overall command; liaison with PFSO, port authority and CSO","Genel komuta; PFSO, liman otoritesi ve CSO ile irtibat"],
+  CO:["Ship Security Officer (SSO): implements the SSP measures and leads the security team","Gemi Güvenlik Zabiti (SSO): SSP önlemlerini uygular ve güvenlik ekibini yönetir"],
+  O2:["Bridge watch, communications, times and security log","Köprüüstü vardiyası, haberleşme, saatler ve güvenlik kaydı"],
+  CE:["Security of the engine room and machinery restricted areas","Makine dairesi ve makine kısıtlı alanlarının güvenliği"],
+  OL:["Assists C/E; engine room access control","Başmühendise yardım; makine dairesi giriş kontrolü"],
+  AB1:["Gangway watch and access control","İskele vardiyası ve giriş kontrolü"],
+  AB2:["Deck patrol and searches","Güverte devriyesi ve aramalar"],
+  CK:["Accommodation security; role player when needed","Yaşam mahalli güvenliği; gerektiğinde canlandırma rolü"]},o||{}));
+const ISPS_EQ=T("Ship Security Plan (restricted sections not disclosed), security log, visitor log and passes, UHF radios, torches, deck lighting, search checklists.","Gemi Güvenlik Planı (gizli bölümler açıklanmaz), güvenlik kaydı, ziyaretçi defteri ve kartları, UHF telsizler, el fenerleri, güverte aydınlatması, arama kontrol listeleri.");
+const ISPS_END=S(1,"SSO reports the drill completed to the Master; debrief with all 8 crew; drill recorded in the security log and ISPS drill record (ISPS Code A/13.4, B/13.6).","SSO talimin tamamlandığını Kaptana bildirir; 8 personelle değerlendirme; talim güvenlik kaydına ve ISPS talim formuna işlenir (ISPS Kod A/13.4, B/13.6).");
+const mkIsps=(sc,steps,duties,eq)=>c=>{const s=pick(sc,c.k);return{scen:s,steps:[...steps(s),ISPS_END],duties:ISPS_DU(duties),equip:eq||ISPS_EQ}};
+
+const buildMarsec2=mkIsps([
+ T("The port facility raises the security level to 2 while the ship is alongside; stevedores and a surveyor arrive at the gangway.","Gemi rıhtımdayken liman tesisi güvenlik seviyesini 2'ye yükseltir; işçiler ve bir sörveyör iskeleye gelir."),
+ T("The flag State announces security level 2 for the region during cargo operations; tallymen and shore crane drivers are boarding.","Yük operasyonu sırasında bayrak devleti bölge için güvenlik seviyesi 2 ilan eder; puantörler ve kara vinç operatörleri gemiye çıkıyor."),
+ T("Security level 2 is declared at the anchorage; a launch arrives with the agent and a ship chandler.","Demir yerinde güvenlik seviyesi 2 ilan edilir; acente ve kumanyacıyı taşıyan bir motor gelir."),
+ T("Level 2 at night alongside; a person without valid identification tries to board.","Gece rıhtımda seviye 2; geçerli kimliği olmayan bir kişi gemiye çıkmaya çalışır.")],
+ s=>[S(1,`${s.en} SSO (C/O) receives the notification, informs the Master and acknowledges to the PFSO.`,`${s.tr} SSO (2. Kaptan) bildirimi alır, Kaptanı bilgilendirir ve PFSO'ya teyit verir.`),
+  S(1,"Master announces on PA: \"Security level 2. This is a drill.\" SSO briefs the crew on the level 2 measures of the SSP.","Kaptan anons eder: \"Güvenlik seviyesi 2. Bu bir talimdir.\" SSO personele SSP'deki seviye 2 önlemlerini anlatır."),
+  S(1,"Access points reduced to the gangway only; pilot ladder and other openings secured; restricted areas (bridge, engine room, steering gear room, CO2 room) locked and marked; deck and ship's side lighting on.","Giriş noktaları yalnızca iskeleye indirilir; pilot çarmıhı ve diğer açıklıklar emniyete alınır; kısıtlı alanlar (köprüüstü, makine dairesi, dümen dairesi, CO2 odası) kilitlenir ve işaretlenir; güverte ve borda aydınlatması açılır."),
+  S(1,"Gangway watch reinforced: AB-1 at the gangway, AB-2 on continuous deck patrol, 2/O keeps radio contact.","İskele vardiyası güçlendirilir: AB-1 iskelede, AB-2 sürekli güverte devriyesinde, 2. Zabit telsiz irtibatını sürdürür."),
+  S(2,"Role play: the Cook and the Oiler act as visitors. AB-1 checks identification against the expected visitors list from the agent, verifies the purpose, makes the visitor log entry and issues passes; hand baggage searched as per SSP; visitors escorted.","Canlandırma: Aşçı ve Yağcı ziyaretçi rolündedir. AB-1 kimlikleri acenteden gelen beklenen ziyaretçi listesiyle karşılaştırır, ziyaret amacını doğrular, ziyaretçi defterine kaydeder ve kart verir; el bagajları SSP'ye göre aranır; ziyaretçilere refakat edilir."),
+  S(1,"The visitor without valid identification is refused boarding; AB-1 reports to the SSO; SSO informs the PFSO (simulated).","Geçerli kimliği olmayan ziyaretçi gemiye alınmaz; AB-1 SSO'ya bildirir; SSO PFSO'yu bilgilendirir (canlandırma)."),
+  S(1,"SSO considers a Declaration of Security with the port facility; security level returned to 1 when instructed.","SSO liman tesisiyle Güvenlik Bildirimi (DoS) yapılmasını değerlendirir; talimat gelince güvenlik seviyesi 1'e döner.")],
+ {CK:["Role player: visitor","Canlandırma: ziyaretçi"],OL:["Role player: visitor without valid ID","Canlandırma: geçerli kimliği olmayan ziyaretçi"]});
+
+const buildSearch=mkIsps([
+ T("Search of the ship before departure after the agent warns of possible stowaways in the port.","Acentenin limanda olası kaçak yolcu uyarısı üzerine kalkıştan önce gemi araması."),
+ T("Search after shore workers leave; a crew member reports a bag left on deck.","Kara işçileri ayrıldıktan sonra arama; bir personel güvertede bırakılmış bir çanta bildirir."),
+ T("Stowaway search within the first hours after departure.","Kalkıştan sonraki ilk saatlerde kaçak yolcu araması."),
+ T("Search of accommodation and stores after a report of an unauthorised person seen on board.","Gemide yetkisiz bir kişi görüldüğü bildirimi üzerine yaşam mahalli ve depoların aranması.")],
+ s=>[S(1,`${s.en} Master orders a search of the ship; SSO (C/O) takes charge.`,`${s.tr} Kaptan gemi aranmasını emreder; SSO (2. Kaptan) sorumluluğu alır.`),
+  S(1,"SSO divides the ship into search sectors using the SSP search checklists and assigns teams of two with radios: deck, holds and forecastle stores – AB-1 and AB-2; accommodation and galley stores – 2/O and the Cook; engine room, steering gear room and funnel – C/E and the Oiler.","SSO SSP arama listelerini kullanarak gemiyi arama sektörlerine ayırır ve telsizli ikili ekipler görevlendirir: güverte, ambarlar ve baş kasara depoları – AB-1 ve AB-2; yaşam mahalli ve kuzine depoları – 2. Zabit ve Aşçı; makine dairesi, dümen dairesi ve baca – Başmühendis ve Yağcı."),
+  S(1,"Access points controlled during the search; gangway watch kept; no one leaves or boards without the SSO's permission.","Arama süresince giriş noktaları kontrol altında tutulur; iskele vardiyası sürer; SSO'nun izni olmadan kimse inip binmez."),
+  S(3,"Systematic search from top to bottom and from the outside in: lockers, void spaces, behind panels, lifeboat, ventilators and store rooms; each space marked as searched on the checklist.","Yukarıdan aşağıya ve dışarıdan içeriye sistematik arama: dolaplar, boş mahaller, panel arkaları, filika, vantilatörler ve depolar; aranan her mahal listede işaretlenir."),
+  S(1,"A suspicious item is found (role play): not touched, area cleared and guarded, reported to the SSO; SSO informs the Master and the PFSO (simulated).","Şüpheli bir eşya bulunur (canlandırma): dokunulmaz, alan boşaltılıp korunur, SSO'ya bildirilir; SSO Kaptanı ve PFSO'yu bilgilendirir (canlandırma)."),
+  S(1,"All teams report their sectors clear; SSO reports the result to the Master.","Tüm ekipler sektörlerinin temiz olduğunu bildirir; SSO sonucu Kaptana raporlar.")],
+ {O2:["Search team: accommodation","Arama ekibi: yaşam mahalli"],CK:["Search team: accommodation and galley stores","Arama ekibi: yaşam mahalli ve kuzine depoları"],CE:["Search team: engine room and steering gear room","Arama ekibi: makine dairesi ve dümen dairesi"],OL:["Search team: engine room and funnel","Arama ekibi: makine dairesi ve baca"],AB1:["Search team: deck, holds, forecastle","Arama ekibi: güverte, ambarlar, baş kasara"],AB2:["Search team: deck, holds, forecastle","Arama ekibi: güverte, ambarlar, baş kasara"]},
+ T("SSP search checklists, UHF radios, torches, keys to all spaces, marking tape, security log.","SSP arama listeleri, UHF telsizler, el fenerleri, tüm mahallerin anahtarları, işaret şeridi, güvenlik kaydı."));
+
+const buildMarsec3=mkIsps([
+ T("The port State reports a specific threat to the port; security level 3 is set while the ship is alongside.","Liman devleti limana yönelik belirli bir tehdit bildirir; gemi rıhtımdayken güvenlik seviyesi 3'e çıkarılır."),
+ T("Security level 3 is declared at the anchorage after an attack on a nearby ship.","Yakındaki bir gemiye saldırı sonrası demir yerinde güvenlik seviyesi 3 ilan edilir."),
+ T("Level 3 during cargo operations; authorities order cargo work to stop.","Yük operasyonu sırasında seviye 3; yetkililer yük işlerinin durdurulmasını emreder."),
+ T("Level 3 at night; only persons authorised by the authorities may board.","Gece seviye 3; yalnızca yetkililerce izin verilen kişiler gemiye çıkabilir.")],
+ s=>[S(1,`${s.en} SSO (C/O) receives the notification, informs the Master and the CSO, and acknowledges to the PFSO.`,`${s.tr} SSO (2. Kaptan) bildirimi alır, Kaptan ve CSO'yu bilgilendirir, PFSO'ya teyit verir.`),
+  S(1,"Master announces on PA: \"Security level 3. This is a drill.\" Instructions of the authorities followed; cargo operations suspended if instructed.","Kaptan anons eder: \"Güvenlik seviyesi 3. Bu bir talimdir.\" Yetkililerin talimatlarına uyulur; talimat verilirse yük operasyonu durdurulur."),
+  S(1,"Single controlled access point; all other openings locked; gangway raised when not in use; restricted areas locked and guarded.","Tek kontrollü giriş noktası; diğer tüm açıklıklar kilitlenir; kullanılmadığında iskele kaldırılır; kısıtlı alanlar kilitlenir ve korunur."),
+  S(2,"Only persons authorised by the authorities allowed on board: identity and authorisation verified with the PFSO; full search of persons and baggage; continuous escort.","Yalnızca yetkililerin izin verdiği kişiler gemiye alınır: kimlik ve yetki PFSO ile doğrulanır; kişiler ve bagajlar tamamen aranır; sürekli refakat edilir."),
+  S(1,"Continuous deck patrol and full lighting; waterside watch for approaching boats; engine kept ready for immediate departure on the Master's order.","Sürekli güverte devriyesi ve tam aydınlatma; yaklaşan teknelere karşı deniz tarafı gözetimi; Kaptanın emriyle derhal ayrılmak için makine hazır tutulur."),
+  S(1,"SSO completes a Declaration of Security with the port facility; ship ready to evacuate or leave the berth if ordered.","SSO liman tesisiyle Güvenlik Bildirimi (DoS) doldurur; emir gelirse gemi tahliyeye veya rıhtımdan ayrılmaya hazırdır.")],
+ {CE:["Main engine ready for immediate departure; engine room locked","Ana makine derhal ayrılmaya hazır; makine dairesi kilitli"]});
+
+const buildEvac=mkIsps([
+ T("The terminal receives a bomb threat concerning the berth; the PFSO orders the ship to be evacuated.","Terminal rıhtıma yönelik bomba tehdidi alır; PFSO geminin tahliye edilmesini emreder."),
+ T("A suspicious device is found on the quay next to the ship.","Geminin yanındaki rıhtımda şüpheli bir düzenek bulunur."),
+ T("Fire with toxic smoke at the adjacent berth; the port orders ships in the area to be evacuated.","Komşu rıhtımda zehirli dumanlı yangın; liman bölgedeki gemilerin tahliyesini emreder."),
+ T("Security threat on board; the Master orders the crew ashore to the terminal assembly point.","Gemide güvenlik tehdidi; Kaptan personelin terminal toplanma noktasına inmesini emreder.")],
+ s=>[S(1,`${s.en} Master decides to evacuate; PA: "Evacuate the ship to the terminal assembly point. This is a drill."`,`${s.tr} Kaptan tahliye kararı verir; anons: "Gemiyi terminal toplanma noktasına tahliye edin. Bu bir talimdir."`),
+  S(1,"Cargo operations stopped; shore personnel sent ashore first under the supervision of AB-1 at the gangway.","Yük operasyonu durdurulur; kara personeli iskeledeki AB-1'in gözetiminde önce karaya gönderilir."),
+  S(1,"C/E and the Oiler make the engine room safe (non-essential machinery stopped, fuel valves closed as per the SSP); 2/O takes the crew list, security log and ship's documents.","Başmühendis ve Yağcı makine dairesini emniyete alır (gerekli olmayan makineler durdurulur, yakıt valfleri SSP'ye göre kapatılır); 2. Zabit personel listesi, güvenlik kaydı ve gemi evraklarını alır."),
+  S(1,"All 8 crew muster at the gangway with lifejackets and ID; SSO (C/O) makes the headcount.","8 personelin tamamı can yeleği ve kimlikleriyle iskelede toplanır; SSO (2. Kaptan) sayım yapar."),
+  S(2,"Crew leave the ship in order and walk to the terminal assembly point with terminal security; the SSO reports the headcount to the PFSO; the Master leaves last.","Personel sırayla gemiden ayrılır ve terminal güvenliği eşliğinde terminal toplanma noktasına yürür; SSO sayımı PFSO'ya bildirir; Kaptan en son ayrılır."),
+  S(1,"All clear given by the authorities; crew return on board with ID checks at the gangway; SSO orders a search of the ship before operations resume.","Yetkililer tehlikenin geçtiğini bildirir; personel iskelede kimlik kontrolüyle gemiye döner; operasyon başlamadan SSO gemi aranmasını emreder.")],
+ {O2:["Crew list, documents, security log; assists headcount","Personel listesi, evraklar, güvenlik kaydı; sayıma yardım"]});
+
+const buildSecFire=mkIsps([
+ T("Fire started by an intruder in the forecastle paint store during cargo operations.","Yük operasyonu sırasında bir davetsiz kişinin baş kasara boya deposunda çıkardığı yangın."),
+ T("Suspicious fire in the garbage storage area shortly after a launch left the ship's side at anchor.","Demirde bir motorun bordadan ayrılmasından kısa süre sonra çöp toplama alanında şüpheli yangın."),
+ T("Arson attempt at the accommodation entrance at night alongside.","Gece rıhtımda yaşam mahalli girişinde kundaklama girişimi."),
+ T("Small fire in a mooring rope store after an unauthorised person was seen on deck.","Güvertede yetkisiz bir kişi görüldükten sonra halat deposunda küçük yangın.")],
+ s=>[S(1,`${s.en} Fire discovered by AB-2 on deck patrol; alarm raised and reported to the bridge.`,`${s.tr} Yangını güverte devriyesindeki AB-2 tespit eder; alarm verilir ve köprüüstüne bildirilir.`),
+  S(1,"Master sounds the fire alarm; crew muster; SSO (C/O) treats the fire as a possible security incident.","Kaptan yangın alarmını çalar; personel toplanır; SSO (2. Kaptan) yangını olası bir güvenlik olayı olarak ele alır."),
+  S(2,"Fire party (AB-1, AB-2 with the C/E) extinguishes the fire with portable extinguishers and a hose; area cooled and re-ignition watch posted.","Yangın ekibi (AB-1, AB-2 ve Başmühendis) portatif söndürücüler ve hortumla yangını söndürür; alan soğutulur, yeniden alevlenme nöbeti konur."),
+  S(1,"Security measures: gangway closed to everyone, access points secured; crew alert for a second device or an intruder still on board; restricted areas checked.","Güvenlik önlemleri: iskele herkese kapatılır, giriş noktaları emniyete alınır; personel ikinci bir düzeneğe veya gemide kalmış bir kişiye karşı uyanıktır; kısıtlı alanlar kontrol edilir."),
+  S(1,"Scene preserved as far as safe; no debris removed; photos taken; witnesses' statements noted by the 2/O.","Alan güvenli olduğu ölçüde korunur; kalıntılar kaldırılmaz; fotoğraf çekilir; tanık ifadeleri 2. Zabit tarafından not edilir."),
+  S(1,"Master informs the PFSO, port fire brigade and CSO (simulated); search of the ship ordered.","Kaptan PFSO, liman itfaiyesi ve CSO'yu bilgilendirir (canlandırma); gemi aranması emredilir.")],
+ {CE:["Fire party, fire pump and electrical isolation","Yangın ekibi, yangın pompası ve elektrik izolasyonu"],AB1:["Fire party, hose","Yangın ekibi, hortum"],AB2:["Discovers the fire; fire party","Yangını tespit eder; yangın ekibi"],O2:["Bridge, communications; records evidence and statements","Köprüüstü, haberleşme; kanıt ve ifadeleri kaydeder"]},
+ T("Portable extinguishers, fire hose, camera, UHF radios, security log, SSP.","Portatif söndürücüler, yangın hortumu, fotoğraf makinesi, UHF telsizler, güvenlik kaydı, SSP."));
+
+const buildBomb=mkIsps([
+ T("A telephone call to the ship's phone warns that a bomb has been placed on board.","Geminin telefonuna gelen bir çağrı gemiye bomba yerleştirildiğini bildirir."),
+ T("A written note found at the gangway claims there is a bomb in the engine room.","İskelede bulunan yazılı bir not makine dairesinde bomba olduğunu iddia eder."),
+ T("A suspicious unattended package is found in the accommodation alleyway.","Yaşam mahalli koridorunda sahipsiz şüpheli bir paket bulunur."),
+ T("The company receives an e-mail bomb threat against the ship and informs the Master.","Şirket gemiye yönelik e-posta ile bomba tehdidi alır ve Kaptanı bilgilendirir.")],
+ s=>[S(1,`${s.en} The person receiving the threat keeps calm and records all details on the bomb threat checklist (time, words used, voice, background noise).`,`${s.tr} Tehdidi alan kişi sakin kalır ve tüm ayrıntıları bomba tehdidi kontrol listesine kaydeder (saat, kullanılan sözler, ses, arka plan sesleri).`),
+  S(1,"Master and SSO (C/O) informed; Master decides on the response; radio and mobile phone use prohibited near suspected areas.","Kaptan ve SSO (2. Kaptan) bilgilendirilir; Kaptan müdahaleye karar verir; şüpheli alanların yakınında telsiz ve cep telefonu kullanımı yasaklanır."),
+  S(1,"Crew muster at a safe muster point away from the suspected area; headcount; gangway and access points closed.","Personel şüpheli alandan uzak güvenli bir toplanma noktasında toplanır; sayım yapılır; iskele ve giriş noktaları kapatılır."),
+  S(2,"Search in pairs by crew familiar with their own areas, using the search checklists: look, do not touch; doors and lockers opened carefully.","Kendi alanlarını bilen personel tarafından ikili ekiplerle arama, arama listeleri kullanılarak: bak, dokunma; kapı ve dolaplar dikkatle açılır."),
+  S(1,"Suspicious item found (role play): not touched or moved, area evacuated and cordoned off, reported in person (not by radio) to the SSO.","Şüpheli eşya bulunur (canlandırma): dokunulmaz ve yeri değiştirilmez, alan boşaltılıp kordon altına alınır, SSO'ya yüz yüze (telsizle değil) bildirilir."),
+  S(1,"Master informs the PFSO, authorities and CSO (simulated) and prepares to evacuate the ship if advised.","Kaptan PFSO, yetkililer ve CSO'yu bilgilendirir (canlandırma), tavsiye edilirse gemiyi tahliyeye hazırlanır.")],
+ {CK:["Search team: accommodation and galley","Arama ekibi: yaşam mahalli ve kuzine"],O2:["Bomb threat checklist, communications, log","Bomba tehdidi kontrol listesi, haberleşme, kayıt"]},
+ T("Bomb threat checklist, SSP search checklists, torches, marking tape, security log.","Bomba tehdidi kontrol listesi, SSP arama listeleri, el fenerleri, işaret şeridi, güvenlik kaydı."));
+
+const buildCrowd=mkIsps([
+ T("A group of protesters gathers at the gangway and tries to board during cargo operations.","Yük operasyonu sırasında bir grup protestocu iskelede toplanır ve gemiye çıkmaya çalışır."),
+ T("Striking shore workers without passes crowd at the gangway at shift change.","Vardiya değişiminde kartı olmayan grevci kara işçileri iskelede kalabalık oluşturur."),
+ T("At anchor, a boat with several unknown persons approaches the ship's side.","Demirdeyken içinde birkaç kimliği belirsiz kişi bulunan bir tekne bordaya yaklaşır."),
+ T("A crowd of traders and visitors tries to board without permission.","Bir grup satıcı ve ziyaretçi izinsiz gemiye çıkmaya çalışır.")],
+ s=>[S(1,`${s.en} AB-1 at the gangway stops access and calls the SSO and the bridge.`,`${s.tr} İskeledeki AB-1 girişi durdurur, SSO ve köprüüstünü çağırır.`),
+  S(1,"Master announces on PA: \"Security alert at the gangway. This is a drill.\" Crew not involved stay inside the accommodation.","Kaptan anons eder: \"İskelede güvenlik uyarısı. Bu bir talimdir.\" Görevli olmayan personel yaşam mahalli içinde kalır."),
+  S(1,"Gangway raised or blocked; all access points and accommodation doors locked; pilot ladder and ropes checked for climbing.","İskele kaldırılır veya kapatılır; tüm giriş noktaları ve yaşam mahalli kapıları kilitlenir; pilot çarmıhı ve halatlar tırmanmaya karşı kontrol edilir."),
+  S(2,"SSO (C/O) talks to the group calmly without confrontation, explains that boarding is not permitted and keeps distance; no crew member leaves the ship.","SSO (2. Kaptan) gruba çatışmaya girmeden sakin şekilde konuşur, gemiye çıkışın yasak olduğunu açıklar ve mesafeyi korur; hiçbir personel gemiden inmez."),
+  S(1,"Master informs the PFSO and port police and requests assistance (simulated); at anchor, deck lights on, fire hoses rigged as a visible deterrent only, and whistle sounded.","Kaptan PFSO ve liman polisini bilgilendirir, yardım ister (canlandırma); demirdeyse güverte ışıkları açılır, yangın hortumları yalnızca görünür caydırıcı olarak hazırlanır ve düdük çalınır."),
+  S(1,"Situation under control when port police arrive; gangway re-opened with full access control; incident recorded.","Liman polisi gelince durum kontrol altına alınır; iskele tam giriş kontrolüyle yeniden açılır; olay kaydedilir.")],
+ {CK:["Role player: crowd member","Canlandırma: kalabalık üyesi"],OL:["Role player: crowd member","Canlandırma: kalabalık üyesi"],AB2:["Locks access points and doors, rigs hoses at anchor","Giriş noktalarını ve kapıları kilitler, demirde hortumları hazırlar"]});
+
+const buildSsas=mkIsps([
+ T("Scheduled SSAS test with prior notification to the CSO.","CSO'ya önceden bildirilmiş planlı SSAS testi."),
+ T("SSAS test from the second activation point after annual service.","Yıllık servis sonrası ikinci aktivasyon noktasından SSAS testi."),
+ T("SSAS test combined with a review of the response procedure with the CSO.","CSO ile müdahale prosedürünün gözden geçirilmesiyle birlikte SSAS testi."),
+ T("SSAS test after a change of the ship's satellite communication equipment.","Geminin uydu haberleşme cihazı değiştikten sonra SSAS testi.")],
+ s=>[S(1,`${s.en} SSO (C/O) informs the CSO in advance by e-mail that a TEST will be carried out, with date, time and the ship's details.`,`${s.tr} SSO (2. Kaptan) test yapılacağını tarih, saat ve gemi bilgileriyle önceden e-posta ile CSO'ya bildirir.`),
+  S(1,"CSO confirms readiness to receive the test alert and that the competent authority will not be alarmed.","CSO test uyarısını almaya hazır olduğunu ve yetkili makamın alarma geçmeyeceğini teyit eder."),
+  S(1,"Master or SSO operates the activation point in test mode as per the SSP; the location of activation points is not disclosed to other crew.","Kaptan veya SSO aktivasyon noktasını SSP'ye göre test modunda çalıştırır; aktivasyon noktalarının yeri diğer personele açıklanmaz."),
+  S(1,"CSO confirms receipt of the alert by e-mail or phone, including the ship's identity and position.","CSO uyarının alındığını geminin kimliği ve mevkiiyle birlikte e-posta veya telefonla teyit eder."),
+  S(1,"Second activation point tested in the same way (if planned); results and confirmation time recorded.","Planlandıysa ikinci aktivasyon noktası da aynı şekilde test edilir; sonuçlar ve teyit saati kaydedilir."),
+  S(1,"SSO reminds the security team of the confidentiality of the SSAS and of the actions after a real activation (no visible or audible alarm on board).","SSO güvenlik ekibine SSAS'ın gizliliğini ve gerçek bir aktivasyon sonrası yapılacakları hatırlatır (gemide görünür veya duyulur alarm yoktur).")],
+ {O2:["Records times and the CSO confirmation","Saatleri ve CSO teyidini kaydeder"],CE:["Normal duties; awareness briefing","Normal görevler; farkındalık bilgilendirmesi"],OL:["Normal duties; awareness briefing","Normal görevler; farkındalık bilgilendirmesi"],AB1:["Gangway watch (normal)","İskele vardiyası (normal)"],AB2:["Deck patrol (normal)","Güverte devriyesi (normal)"],CK:["Normal duties; awareness briefing","Normal görevler; farkındalık bilgilendirmesi"]},
+ T("SSAS (test mode), e-mail/telephone to CSO, security log.","SSAS (test modu), CSO'ya e-posta/telefon, güvenlik kaydı."));
+
+const buildEmSt=mkIsps([
+ T("Search of emergency stations after shore workers left the ship.","Kara işçileri gemiden ayrıldıktan sonra acil durum istasyonlarının aranması."),
+ T("Report of tampering with a lifebuoy and the fire hose box near the gangway.","İskele yakınındaki bir can simidi ve yangın hortum dolabına müdahale edildiği bildirimi."),
+ T("Search of emergency stations before departure under security level 2.","Güvenlik seviyesi 2'de kalkıştan önce acil durum istasyonlarının aranması."),
+ T("Seals on the CO2 room door found broken during the deck round.","Güverte turunda CO2 odası kapısındaki mühürlerin kırık olduğu görülür.")],
+ s=>[S(1,`${s.en} SSO (C/O) orders a search of all emergency stations.`,`${s.tr} SSO (2. Kaptan) tüm acil durum istasyonlarının aranmasını emreder.`),
+  S(1,"Stations listed from the SSP and fire control plan: muster stations, lifeboat and rescue boat, liferafts, emergency generator room, emergency fire pump, CO2 room, fire stations, emergency steering.","İstasyonlar SSP ve yangın kontrol planından listelenir: toplanma yerleri, filika ve kurtarma botu, can salları, acil jeneratör dairesi, acil yangın pompası, CO2 odası, yangın istasyonları, acil dümen."),
+  S(3,"Teams of two search each station for suspicious items and signs of tampering (broken seals, missing equipment, cut lines): AB-1 and AB-2 – boats, rafts and deck stations; C/E and the Oiler – emergency generator, emergency fire pump, CO2 room and steering gear; 2/O and the Cook – accommodation fire stations and muster stations.","İkili ekipler her istasyonu şüpheli eşya ve müdahale izleri (kırık mühür, eksik teçhizat, kesilmiş halat) için arar: AB-1 ve AB-2 – botlar, sallar ve güverte istasyonları; Başmühendis ve Yağcı – acil jeneratör, acil yangın pompası, CO2 odası ve dümen dairesi; 2. Zabit ve Aşçı – yaşam mahalli yangın istasyonları ve toplanma yerleri."),
+  S(1,"Findings reported to the SSO; broken seals renewed, missing items replaced; suspicious items not touched and reported.","Bulgular SSO'ya bildirilir; kırık mühürler yenilenir, eksikler tamamlanır; şüpheli eşyalara dokunulmaz ve bildirilir."),
+  S(1,"SSO reports the stations clear to the Master; restricted emergency spaces locked where the SSP requires.","SSO istasyonların temiz olduğunu Kaptana bildirir; SSP'nin gerektirdiği acil durum mahalleri kilitlenir.")],
+ {O2:["Search team: accommodation stations","Arama ekibi: yaşam mahalli istasyonları"],CK:["Search team: muster stations","Arama ekibi: toplanma yerleri"],CE:["Search team: emergency generator, CO2 room, steering gear","Arama ekibi: acil jeneratör, CO2 odası, dümen dairesi"],OL:["Search team: emergency fire pump","Arama ekibi: acil yangın pompası"],AB1:["Search team: lifeboat, rescue boat, liferafts","Arama ekibi: filika, kurtarma botu, can salları"],AB2:["Search team: deck fire stations","Arama ekibi: güverte yangın istasyonları"]},
+ T("SSP and fire control plan, search checklists, seals, torches, UHF radios, security log.","SSP ve yangın kontrol planı, arama listeleri, mühürler, el fenerleri, UHF telsizler, güvenlik kaydı."));
+
+const buildSecInf=mkIsps([
+ T("An unauthorised person is found on the main deck during cargo operations.","Yük operasyonu sırasında ana güvertede yetkisiz bir kişi bulunur."),
+ T("A drone is seen hovering over the ship for several minutes.","Bir dronun dakikalarca geminin üzerinde uçtuğu görülür."),
+ T("A small boat without lights stays close to the ship's offshore side at night.","Gece ışıksız küçük bir tekne geminin dış bordasına yakın bekler."),
+ T("Damage to the seal of a hold access hatch is found after shore workers leave.","Kara işçileri ayrıldıktan sonra bir ambar giriş kapağının mührünün hasarlı olduğu görülür.")],
+ s=>[S(1,`${s.en} Detected by AB-2 on deck patrol and reported to the SSO and the bridge.`,`${s.tr} Güverte devriyesindeki AB-2 tarafından tespit edilir ve SSO ile köprüüstüne bildirilir.`),
+  S(1,"SSO (C/O) assesses the situation with the Master and decides that it is a security incident to be reported.","SSO (2. Kaptan) durumu Kaptanla değerlendirir ve bildirilmesi gereken bir güvenlik olayı olduğuna karar verir."),
+  S(1,"Immediate measures: access control reinforced, the person (if any) kept under observation without confrontation, area secured.","İlk önlemler: giriş kontrolü güçlendirilir, varsa kişi çatışmaya girmeden gözetim altında tutulur, alan emniyete alınır."),
+  S(2,"SSO reports to the PFSO by VHF/telephone (simulated): ship name, berth, time, location on board, description, actions taken, assistance needed; PFSO acknowledges and gives instructions.","SSO PFSO'ya VHF/telefonla bildirir (canlandırma): gemi adı, rıhtım, saat, gemideki yer, tanım, alınan önlemler, gereken yardım; PFSO teyit eder ve talimat verir."),
+  S(1,"Master informs the CSO; instructions of the port facility followed; the 2/O records times and details.","Kaptan CSO'yu bilgilendirir; liman tesisinin talimatlarına uyulur; 2. Zabit saatleri ve ayrıntıları kaydeder."),
+  S(1,"Security incident report prepared for the company; entry made in the security log.","Şirket için güvenlik olayı raporu hazırlanır; güvenlik kaydına işlenir.")],
+ {AB2:["Detects and reports the incident","Olayı tespit eder ve bildirir"],CK:["Role player: unauthorised person","Canlandırma: yetkisiz kişi"]});
+
+const buildEmLeave=mkIsps([
+ T("The PFSO orders the ship to leave the berth immediately due to a security threat at the terminal.","PFSO terminaldeki bir güvenlik tehdidi nedeniyle geminin derhal rıhtımdan ayrılmasını emreder."),
+ T("A suspicious boat repeatedly approaches; the Master decides to leave the anchorage.","Şüpheli bir tekne tekrar tekrar yaklaşır; Kaptan demir yerinden ayrılmaya karar verir."),
+ T("Security level 3 is announced for the port; authorities instruct ships to sail.","Liman için güvenlik seviyesi 3 duyurulur; yetkililer gemilere kalkış talimatı verir."),
+ T("Unrest in the port area; the company advises the ship to leave as soon as possible.","Liman bölgesinde karışıklık; şirket geminin en kısa sürede ayrılmasını tavsiye eder.")],
+ s=>[S(1,`${s.en} Master informs the SSO, C/E and CSO and announces: "Prepare for immediate departure. This is a drill."`,`${s.tr} Kaptan SSO, Başmühendis ve CSO'yu bilgilendirir ve anons eder: "Derhal kalkışa hazırlanın. Bu bir talimdir."`),
+  S(1,"Cargo operations stopped; shore personnel sent ashore and counted off by AB-1; all crew accounted for by the SSO.","Yük operasyonu durdurulur; kara personeli karaya gönderilir ve AB-1 tarafından sayılır; SSO tüm personelin gemide olduğunu teyit eder."),
+  S(2,"C/E and the Oiler prepare the main engine and steering gear for departure in the shortest safe time; 2/O prepares the bridge equipment and the passage plan to a safe anchorage.","Başmühendis ve Yağcı ana makine ve dümeni en kısa güvenli sürede kalkışa hazırlar; 2. Zabit köprüüstü cihazlarını ve güvenli demir yerine seyir planını hazırlar."),
+  S(1,"Master requests pilot and tugs and informs VTS (simulated); hatches secured for sea as far as possible.","Kaptan pilot ve römorkör ister, VTS'yi bilgilendirir (canlandırma); ambarlar mümkün olduğunca denize hazırlanır."),
+  S(1,"Gangway raised; mooring stations manned: forward C/O and AB-1, aft 2/O and AB-2; unmooring simulated.","İskele kaldırılır; palamar istasyonlarına çıkılır: başta 2. Kaptan ve AB-1, kıçta 2. Zabit ve AB-2; çözülme canlandırılır."),
+  S(1,"Time from order to ready-to-sail recorded; PFSO and CSO informed.","Emirden kalkışa hazır olmaya kadar geçen süre kaydedilir; PFSO ve CSO bilgilendirilir.")],
+ {CO:["SSO; forward mooring station","SSO; baş palamar istasyonu"],O2:["Bridge preparation, passage plan; aft mooring station","Köprüüstü hazırlığı, seyir planı; kıç palamar istasyonu"],CE:["Main engine and steering ready for departure","Ana makine ve dümen kalkışa hazır"],AB1:["Counts shore personnel off; forward station","Kara personelini sayar; baş istasyon"],AB2:["Gangway up; aft station","İskeleyi kaldırır; kıç istasyon"],CK:["Secures galley and accommodation for sea","Kuzine ve yaşam mahallini denize hazırlar"]});
+
+const buildParty=mkIsps([
+ T("The port State (Contracting Government) instructs the ship to stop cargo operations and allow a security inspection.","Liman devleti (Akit Hükümet) gemiye yük operasyonunu durdurmasını ve güvenlik denetimine izin vermesini bildirir."),
+ T("The coastal State instructs the ship to proceed to a designated anchorage for inspection before entering port.","Kıyı devleti gemiye limana girmeden önce denetim için belirlenen demir yerine gitmesini bildirir."),
+ T("The port authority instructs the ship to change to security level 2 and provide pre-arrival security information.","Liman otoritesi gemiye güvenlik seviyesi 2'ye geçmesini ve varış öncesi güvenlik bilgilerini vermesini bildirir."),
+ T("Coast guard officers announce a boarding for a security inspection under SOLAS XI-2/9.","Sahil güvenlik görevlileri SOLAS XI-2/9 kapsamında güvenlik denetimi için gemiye çıkacaklarını bildirir.")],
+ s=>[S(1,`${s.en} The instruction is received by VHF/agent and passed to the Master.`,`${s.tr} Talimat VHF/acente ile alınır ve Kaptana iletilir.`),
+  S(1,"SSO (C/O) verifies the authenticity of the instruction with the PFSO/agent; Master informs the CSO.","SSO (2. Kaptan) talimatın doğruluğunu PFSO/acente ile teyit eder; Kaptan CSO'yu bilgilendirir."),
+  S(1,"Master complies with the instruction; required measures implemented as per the SSP.","Kaptan talimata uyar; gerekli önlemler SSP'ye göre uygulanır."),
+  S(2,"SSO prepares the documents: ISSC, records of the last 10 port calls, Declarations of Security, security level changes, drills and training records, crew list.","SSO evrakları hazırlar: ISSC, son 10 liman ziyareti kayıtları, Güvenlik Bildirimleri, güvenlik seviyesi değişiklikleri, talim ve eğitim kayıtları, personel listesi."),
+  S(1,"Officials met at the gangway by AB-1; their identification checked and verified before boarding; escorted by the SSO.","Görevliler iskelede AB-1 tarafından karşılanır; kimlikleri gemiye çıkmadan önce kontrol edilip doğrulanır; SSO refakat eder."),
+  S(1,"Inspection completed (role play); findings and instructions recorded; CSO informed of the outcome.","Denetim tamamlanır (canlandırma); bulgular ve talimatlar kaydedilir; sonuç CSO'ya bildirilir.")],
+ {O2:["Communications, documents and records","Haberleşme, evrak ve kayıtlar"],CK:["Role player: inspecting official","Canlandırma: denetim görevlisi"]},
+ T("ISSC, SSP (non-confidential parts), last 10 port calls list, DoS file, security log, UHF radios.","ISSC, SSP (gizli olmayan bölümler), son 10 liman listesi, DoS dosyası, güvenlik kaydı, UHF telsizler."));
+
+/* ---------------- SS-05-I-46 record items ---------------- */
+const PREC={
+ fire:T("Drill announced as a drill on PA; no actual CO2 release; SCBA checked before use; lifelines and radios used; weather and traffic checked by the Master.","Talim anonsla talim olarak duyuruldu; gerçek CO2 boşaltımı yapılmadı; SCBA kullanım öncesi kontrol edildi; can halatları ve telsizler kullanıldı; hava ve trafik Kaptan tarafından kontrol edildi."),
+ abandon:T("Lifejackets and helmets worn; boat lowered only in suitable weather and with the Master's permission; falls, brakes and hooks checked before lowering.","Can yelekleri ve baretler giyildi; bot yalnızca uygun havada ve Kaptanın izniyle indirildi; indirmeden önce halatlar, fren ve kancalar kontrol edildi."),
+ enclosed:T("Enclosed space entry permit and risk assessment issued; space ventilated and atmosphere tested; rescue team standing by with SCBA; communication tested; not conducted as a table-top drill.","Kapalı mahal giriş izni ve risk değerlendirmesi düzenlendi; mahal havalandırıldı ve atmosfer ölçüldü; kurtarma ekibi SCBA ile hazır bekletildi; haberleşme test edildi; masa başı tatbikat olarak yapılmadı."),
+ steering:T("Conducted in safe waters with no traffic; alternative power source used; communication between bridge and steering gear room tested first.","Trafiği olmayan emniyetli sularda yapıldı; alternatif güç kaynağı kullanıldı; önce köprüüstü ile dümen dairesi arasındaki haberleşme test edildi."),
+ mob:T("Dummy used instead of a person; rescue boat lowered only in suitable weather; lifejackets and immersion suits worn by the boat crew; Manual for Recovery of Persons from Water (SOLAS III/17-1) referred to.","Kişi yerine manken kullanıldı; kurtarma botu yalnızca uygun havada indirildi; bot ekibi can yeleği ve daldırma giysisi giydi; Sudan İnsan Kurtarma Kılavuzu'na (SOLAS III/17-1) başvuruldu."),
+ oil:T("No oil actually spilled; PPE worn; cargo pump and fuel/sludge transfer pump emergency trips shown to the crew; smoking and hot work prohibited.","Gerçek yağ dökülmesi yapılmadı; KKD giyildi; yük pompası ve yakıt/sludge transfer pompalarının acil durdurmaları personele gösterildi; sigara ve sıcak çalışma yasaklandı."),
+ rescue:T("Weather, sea and traffic suitable; ship stopped or at anchor; boat crew in lifejackets, helmets and immersion suits; falls, brake and release gear checked before lowering.","Hava, deniz ve trafik uygun; gemi stop veya demirde; bot ekibi can yeleği, baret ve daldırma giysisiyle; indirmeden önce halatlar, fren ve açma düzeni kontrol edildi.")};
+const PREC_DEF=T("Drill announced as a drill on PA; Master confirmed weather, traffic and operations allow the drill; no equipment operated beyond safe limits; communication checked.","Talim anonsla talim olarak duyuruldu; Kaptan hava, trafik ve operasyonların talime uygun olduğunu teyit etti; hiçbir teçhizat emniyetli sınırlar dışında çalıştırılmadı; haberleşme kontrol edildi.");
+const PREC_ISPS=T("Drill announced as a drill; PFSO/terminal informed in advance where the drill affects them; confidential SSP information not disclosed; no confrontation with role players.","Talim, talim olarak duyuruldu; liman tesisini etkilediği durumda PFSO/terminal önceden bilgilendirildi; SSP'nin gizli bilgileri açıklanmadı; canlandırma yapanlarla çatışmaya girilmedi.");
+const ATTACH={enclosed:T("Enclosed space entry permit and risk assessment.","Kapalı mahal giriş izni ve risk değerlendirmesi."),rescue:T("Risk assessment for boat launching.","Bot indirme risk değerlendirmesi."),abandon:T("Risk assessment for boat launching (if lowered).","Bot indirme risk değerlendirmesi (indirildiyse)."),mob:T("Risk assessment for boat launching (if lowered).","Bot indirme risk değerlendirmesi (indirildiyse).")};
+
+/* ---------------- YEARLY PLAN ---------------- */
+const DONE_KEY="tp_done";
+function doneMap(){try{return JSON.parse(store.get(DONE_KEY)||"{}")}catch(e){return {}}}
+function setDone(id,v){const m=doneMap();if(v)m[id]=new Date().toISOString().slice(0,10);else delete m[id];store.set(DONE_KEY,JSON.stringify(m))}
+const mm=m=>String(m+1).padStart(2,"0");
+function weeksOfMonth(y,m){const out=[];const d=new Date(y,m,1);while(d.getDay()!==4)d.setDate(d.getDate()+1);while(d.getMonth()===m){const w=isoWeek(d);const mon=new Date(d);mon.setDate(d.getDate()-3);out.push({w,mon:new Date(mon)});d.setDate(d.getDate()+7)}return out}
+const planId=(y,m,kind,key)=>kind==="t"?`${y}-W${pad(key)}`:`${y}-${mm(m)}-${key}`;
+function fmtD(d){return pad(d.getDate())+"."+pad(d.getMonth()+1)}
+function renderPlan(){
+  const d=getDate(), y=d.getFullYear(), cm=d.getMonth(), done=doneMap();
+  let tot=0, ok=0, html="";
+  for(let m=0;m<12;m++){
+    const sms=Object.entries(DRILLS).filter(([k,x])=>x.cat!=="isps"&&x.months.includes(m));
+    const isp=Object.entries(DRILLS).filter(([k,x])=>x.cat==="isps"&&x.months.includes(m));
+    const wks=weeksOfMonth(y,m);
+    const items=[...sms.map(([k,x])=>({id:planId(y,m,"d",k),k,x,t:"d"})),...isp.map(([k,x])=>({id:planId(y,m,"d",k),k,x,t:"i"})),...wks.map(o=>({id:planId(y,m,"t",o.w),w:o.w,mon:o.mon,t:"t"}))];
+    const n=items.filter(i=>done[i.id]).length; tot+=items.length; ok+=n;
+    const li=i=>{const chk=!!done[i.id];
+      const lab=i.t==="t"?`<b>H${pad(i.w)}</b> · ${esc(TOPICS[(i.w-1)%26].t.tr)} <small>${fmtD(i.mon)}</small>`:`${esc(i.x.tr)} <small>${i.t==="i"?"ISPS":IV_TR[i.x.iv]}</small>`;
+      return `<li class="${chk?"ok":""}"><label class="pc"><input type="checkbox" data-pid="${i.id}" ${chk?"checked":""}></label><button class="pl" data-open="${i.t}" data-key="${i.t==="t"?i.w:i.k}" data-m="${m}">${lab}</button>${chk?`<span class="pd">✓ ${done[i.id].slice(8,10)}.${done[i.id].slice(5,7)}</span>`:""}</li>`};
+    html+=`<details class="pm${m===cm?" cur":""}" ${m===cm?"open":""}><summary><span>${MONTHS_TR[m]} ${y}</span><span class="pn ${n===items.length?"full":m<cm&&n<items.length?"late":""}">${n}/${items.length}</span></summary>
+      <div class="pg"><div class="ph">Talimler · SMS</div><ul>${sms.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"d"})).join("")}</ul>
+      <div class="ph">ISPS talimleri</div><ul>${isp.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"i"})).join("")}</ul>
+      <div class="ph">Haftalık eğitimler</div><ul>${wks.map(o=>li({id:planId(y,m,"t",o.w),w:o.w,mon:o.mon,t:"t"})).join("")}</ul></div></details>`;
+  }
+  $("planBody").innerHTML=`<div class="psum">${y} yılı: <b>${ok}/${tot}</b> tamamlandı · Plan şirket takvimlerine göredir: SS-05-I-49/B talim takvimi, SS-05-I-21A eğitim takvimi ve yıllık ISPS talim programı. Bir kaydı kopyaladığında ilgili madde otomatik işaretlenir.</div>`+html;
+}
+function openFromPlan(t,key,m){
+  const y=getDate().getFullYear();
+  if(t==="t"){const w=+key; const d=weeksOfMonth(y,m).find(o=>o.w===w).mon; setDate(d); topicOverride="auto"; selectTab("train");}
+  else{const cur=getDate(); if(cur.getMonth()!==m||cur.getFullYear()!==y) setDate(new Date(y,m,1)); drillId=key; areaOverride="auto"; selectTab("drill");}
+  scrollTo({top:0,behavior:"smooth"});
+}
+function setDate(d){$("date").value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function markCurrentDone(){
+  const d=getDate(), y=d.getFullYear(), m=d.getMonth();
+  let id;
+  if(tab==="drill"){ if(!DRILLS[drillId].months.includes(m)) return false; id=planId(y,m,"d",drillId); }
+  else { const w=isoWeek(d); if(!weeksOfMonth(y,m).some(o=>o.w===w)) return false; if(topicOverride!=="auto"&&+topicOverride!==(w-1)%26) return false; id=planId(y,m,"t",w); }
+  const was=!!doneMap()[id]; if(!was) setDone(id,true); return !was;
+}
+
+const IV_TR={1:"AYLIK",2:"2 AYLIK",3:"3 AYLIK",6:"6 AYLIK"};
+/* Company schedule 2027: SS-05-I-49/B (SMS drills) and Annual ISPS Drills Programme */
+const Q1=[0,3,6,9],Q2=[1,4,7,10],Q3=[2,5,8,11];
 const DRILLS={
- fire:{en:"Fire Drill",tr:"Yangın Talimi",months:ALL,fq:"PW",build:buildFire},
- abandon:{en:"Abandon Ship / Boat Drill",tr:"Gemi Terk / Filika Talimi",months:ALL,fq:"PW",xm:[2,5,8,11],build:buildAbandon},
- steering:{en:"Emergency Steering Drill",tr:"Acil Durum Dümen Talimi",months:[0,3,6,9],fq:"X",build:buildSteering},
- mob:{en:"Man Overboard and Rescue of Injured Person Drill",tr:"Denize Adam Düştü ve Yaralı Kurtarma Talimi",months:[1,3,5,7,9,11],fq:"X",build:buildMob},
- oil:{en:"Oil Spill Drill",tr:"Deniz Kirliliği Talimi",months:[2,5,8,11],fq:"X",build:buildOil},
- davit:{en:"Davit Launched Liferaft Training",tr:"Mataforalı Can Salı Eğitimi",months:[1,4,7,10],fq:"X",build:buildDavit},
- enclosed:{en:"Entry into Enclosed Spaces and Rescue Drill",tr:"Kapalı Mahalle Giriş ve Adam Kurtarma Talimi",months:[0,2,4,6,8,10],fq:"X",build:buildEnc},
- grounding:{en:"Grounding Drill",tr:"Karaya Oturma Talimi",months:[0,6],fq:"X",build:buildGround},
- flooding:{en:"Flooding Drill",tr:"Su Alma Talimi",months:[0,6],fq:"X",build:buildFlood},
- collision:{en:"Collision Drill",tr:"Çatışma Talimi",months:[2,8],fq:"X",build:buildCol},
- me:{en:"Damage to M/E and Power Drill",tr:"M/E ve Elektrik Sistemine Hasar Talimi",months:[5,11],fq:"X",build:buildMe}
+ abandon:{en:"Abandon Ship Drill",tr:"Gemi Terk Talimi",months:ALL,iv:1,ref:"SOLAS III/19.3.2",xm:[2,5,8,11],build:buildAbandon},
+ fire:{en:"Fire Drill",tr:"Yangın Talimi",months:ALL,iv:1,ref:"SOLAS III/19.3.2",build:buildFire},
+ enclosed:{en:"Enclosed Space Entry and Rescue Response Drill",tr:"Kapalı Mahalle Giriş ve Kapalı Mahalden Adam Kurtarma Talimi",months:[1,3,5,7,9,11],iv:2,ref:"SOLAS III/19.3.3",build:buildEnc},
+ steering:{en:"Emergency Steering Gear Drill",tr:"Acil Durum Dümen Talimi",months:Q3,iv:3,ref:"SOLAS V/26.4",build:buildSteering},
+ mob:{en:"M.O.B. (Man Overboard) and Recovery of Persons from Water",tr:"Denize Adam Düştü ve Yaralı Kurtarma Talimi",months:Q2,iv:3,ref:"SOLAS III/17-1",build:buildMob},
+ oil:{en:"Oil Spill Drill",tr:"Deniz Kirliliği Talimi",months:Q3,iv:3,ref:"SOPEP",build:buildOil},
+ rescue:{en:"Rescue Boat Launching and Manoeuvring in Water",tr:"Kurtarma Botunun Suya İndirilmesi ve Suda Manevrası",months:ALL,iv:1,ref:"SOLAS III/19.3.4.6",build:buildRescue},
+ collision:{en:"Damage Control Drill (Collision)",tr:"Çarpışma Kaynaklı Hasar Kontrol Tatbikatı",months:[4,10],iv:6,ref:"SMS",build:buildCol},
+ grounding:{en:"Damage Control Drill (Grounding)",tr:"Karaya Oturma Kaynaklı Hasar Kontrol Tatbikatı",months:[0,6],iv:6,ref:"SMS",build:buildGround},
+ flooding:{en:"Damage Control Drill (Hull Failure and Flooding)",tr:"Gövde Hasarı ve Su Alma Kaynaklı Hasar Kontrol Tatbikatı",months:[1,7],iv:6,ref:"SMS",build:buildFlood},
+ prop:{en:"Loss of Propulsion Drill",tr:"Sevk Gücü Kaybı Tatbikatı",months:[2,8],iv:6,ref:"SMS",build:buildProp},
+ me:{en:"Critical Machinery and Power Failure Drill",tr:"Kritik Makine ve Güç Kaybı Tatbikatı",months:[3,9],iv:6,ref:"SMS",build:buildMe},
+ i_m2:{cat:"isps",en:"Control of Entry (MARSEC Level 2)",tr:"MARSEC Seviye-2 Giriş Kontrolü",months:Q1,iv:3,ref:"ISPS Code",build:buildMarsec2},
+ i_ev:{cat:"isps",en:"Evacuation of the Ship in Port",tr:"Limandayken Geminin Tahliyesi",months:Q1,iv:3,ref:"ISPS Code",build:buildEvac},
+ i_cr:{cat:"isps",en:"Control of Crowd Drill",tr:"Kalabalık Kontrol Tatbikatı",months:Q1,iv:3,ref:"ISPS Code",build:buildCrowd},
+ i_in:{cat:"isps",en:"Security Event – Inform the Port Facility",tr:"Güvenlik Olayını Tesise Bildirme",months:Q1,iv:3,ref:"ISPS Code",build:buildSecInf},
+ i_se:{cat:"isps",en:"Search of Vessel",tr:"Gemi Aramaları",months:Q2,iv:3,ref:"ISPS Code",build:buildSearch},
+ i_fc:{cat:"isps",en:"Fire Control Drill (Security)",tr:"Yangın Kontrol Tatbikatı",months:Q2,iv:3,ref:"ISPS Code",build:buildSecFire},
+ i_ss:{cat:"isps",en:"SSAS Operating",tr:"SSAS Çalıştırma",months:Q2,iv:3,ref:"SOLAS XI-2/6",build:buildSsas},
+ i_el:{cat:"isps",en:"Emergency Leaving from Port",tr:"Acil Limandan Ayrılma",months:Q2,iv:3,ref:"ISPS Code",build:buildEmLeave},
+ i_m3:{cat:"isps",en:"Control of Entry (MARSEC Level 3)",tr:"MARSEC Seviye-3 Giriş Kontrolü",months:Q3,iv:3,ref:"ISPS Code",build:buildMarsec3},
+ i_bt:{cat:"isps",en:"Bomb Threat Drill",tr:"Bomba Tehdidi Tatbikatı",months:Q3,iv:3,ref:"ISPS Code",build:buildBomb},
+ i_es:{cat:"isps",en:"Search of Emergency Stations",tr:"Acil Durum İstasyonlarını Arama",months:Q3,iv:3,ref:"ISPS Code",build:buildEmSt},
+ i_ps:{cat:"isps",en:"Implementation of Instructions of a Contracting Government",tr:"Taraf Devlet Tarafından Talimata Hareket Edilmesi",months:Q3,iv:3,ref:"SOLAS XI-2/9",build:buildParty}
 };
 
 /* ---------------- TRAINING ---------------- */
@@ -677,7 +994,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().ca
 function backupCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(Object.fromEntries(["ship","cond","pos","wx"].map(k=>[k,$(k).value]))))))}
 function restoreCode(code){try{const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));["ship","cond","pos","wx"].forEach(k=>{if(o[k]!=null){$(k).value=o[k];store.set("tp_"+k,o[k]);}});render();toast("Bilgiler geri yüklendi");}catch(e){toast("Kod okunamadı, tamamını yapıştır")}}
 
-$("drillSel").innerHTML=Object.entries(DRILLS).map(([k,d])=>`<option value="${k}">${d.tr} · ${d.en}</option>`).join("");
+$("drillSel").innerHTML=[["Talimler · SMS",x=>x.cat!=="isps"],["ISPS talimleri",x=>x.cat==="isps"]].map(([g,f])=>`<optgroup label="${g}">`+Object.entries(DRILLS).filter(([k,d])=>f(d)).map(([k,d])=>`<option value="${k}">${d.tr} · ${d.en}</option>`).join("")+"</optgroup>").join("");
 $("topicSel").innerHTML=`<option value="auto">Otomatik (haftaya göre)</option>`+TOPICS.map((t,i)=>`<option value="${i}">${i+1}. ${t.t.tr}</option>`).join("");
 
 function getDate(){const v=$("date").value; if(!v) return new Date(); const [y,m,d]=v.split("-").map(Number); return new Date(y,m-1,d);}
@@ -691,11 +1008,12 @@ function render(){
   const start=toMin($("start").value), end=toMin($("end").value);
   let dur=end-start; if(dur<=0) dur+=1440;
 
+  if(tab==="plan"){renderPlan();return;}
   let r, title, kind;
   if(tab==="drill"){
     $("monthLabel").textContent=`${MONTHS_TR[mo]} ayının talimleri`;
     const due=Object.entries(DRILLS).filter(([k,x])=>x.months.includes(mo));
-    $("monthChips").innerHTML=due.map(([k,x])=>{const isXm=x.xm&&x.xm.includes(mo);return `<button class="chip" data-d="${k}" aria-pressed="${k===drillId}">${x.tr}<span class="fq">${isXm?"PW/XM":x.fq==="PW"?"HAFTALIK":"AYLIK"}</span></button>`}).join("");
+    $("monthChips").innerHTML=due.map(([k,x])=>{const isXm=x.xm&&x.xm.includes(mo);return `<button class="chip" data-d="${k}" aria-pressed="${k===drillId}">${x.tr}<span class="fq">${x.cat==="isps"?"ISPS":IV_TR[x.iv]}</span></button>`}).join("");
     $("drillSel").value=drillId;
     const D=DRILLS[drillId];
     const scheduled=D.months.includes(mo);
@@ -711,7 +1029,8 @@ function render(){
     if($("areaSel")) $("areaSel").value=areaOverride;
     r=D.build({week:wk,month:mo,k,area,xm:drillId==="abandon"&&xm});
     title=T(D.en,D.tr); kind=T("DRILL RECORD","TALİM KAYDI");
-    if(!r.sub) r.sub=T(`${MONTHS_EN[mo]} · Week ${wk}${scheduled?` · Scenario ${k+1}`:""}`,`${MONTHS_TR[mo]} · Hafta ${wk}${scheduled?` · Senaryo ${k+1}`:""}`);
+    if(!r.sub) r.sub=T(`${MONTHS_EN[mo]} · Week ${wk}${scheduled?` · Scenario ${k+1}`:""} · ${D.ref}`,`${MONTHS_TR[mo]} · Hafta ${wk}${scheduled?` · Senaryo ${k+1}`:""} · ${D.ref}`);
+    r.prec=D.cat==="isps"?PREC_ISPS:(PREC[drillId]||PREC_DEF); r.attach=ATTACH[drillId]||null;
   } else {
     const idx=topicOverride==="auto"?(wk-1)%26:+topicOverride;
     $("topicSel").value=topicOverride;
@@ -722,7 +1041,7 @@ function render(){
   const remarks=tab==="drill"
     ?T("Drill carried out satisfactorily. All crew participated and performed their duties as per muster list.","Talim başarıyla icra edildi. Tüm personel katıldı ve görev çizelgesine göre görevlerini yerine getirdi.")
     :T("Training completed. All participants attended and signed the attendance sheet.","Eğitim tamamlandı. Tüm katılımcılar hazır bulundu ve katılım listesini imzaladı.");
-  current={kind,title,duties:r.duties||null,sub:r.sub,scen:r.scen,steps,equip:r.equip,remarks,dateStr,
+  current={kind,title,duties:r.duties||null,sub:r.sub,prec:r.prec||null,attach:r.attach||null,scen:r.scen,steps,equip:r.equip,remarks,dateStr,
     time:`${fmt(start)}–${fmt(end)}`,dur,ship:$("ship").value.trim(),cond:$("cond").value.trim(),pos:$("pos").value.trim(),wx:$("wx").value.trim(),extra:$("extra").value.trim()};
   $("shipEyebrow").textContent=(current.ship?current.ship+" · ":"")+"ISM · SOLAS III/19";
 
@@ -737,7 +1056,10 @@ function render(){
    <div class="bi"><p><span class="lang">EN</span>${esc(c.scen.en)}</p><p><span class="lang">TR</span>${esc(c.scen.tr)}</p></div>
    <ol class="tl">${c.steps.map(s=>`<li><time>${s.time}</time><div><div class="en">${esc(s.en)}</div><div class="tr">${esc(s.tr)}</div></div></li>`).join("")}<li><time>${fmt(end)}</time><div><div class="en">${tab==="drill"?"Drill completed.":"Training completed."}</div><div class="tr">${tab==="drill"?"Talim tamamlandı.":"Eğitim tamamlandı."}</div></div></li></ol>
    ${c.duties?`<div class="sectionlabel">Görev dağılımı · Duties</div><div class="duties">${c.duties.map(d=>`<div class="rk">${esc(CREW[d.k].en)}<small>${esc(CREW[d.k].tr)}</small></div><div class="dt">${esc(d.en)}<span>${esc(d.tr)}</span></div>`).join("")}</div>`:""}
-   <div class="bi"><p><span class="lang">EQUIPMENT</span>${esc(c.equip.en)}</p><p><span class="lang">EKİPMAN</span>${esc(c.equip.tr)}</p></div>`;
+   <div class="bi"><p><span class="lang">EQUIPMENT</span>${esc(c.equip.en)}</p><p><span class="lang">EKİPMAN</span>${esc(c.equip.tr)}</p></div>
+   ${c.prec?`<div class="bi"><p><span class="lang">SAFETY PRECAUTIONS</span>${esc(c.prec.en)}</p><p><span class="lang">GÜVENLİK ÖNLEMLERİ</span>${esc(c.prec.tr)}</p></div>
+   <div class="bi"><p><span class="lang">TRAINING NEEDS</span>None identified.</p><p><span class="lang">EĞİTİM İHTİYACI</span>Belirlenmedi.</p></div>
+   ${c.attach?`<div class="bi"><p><span class="lang">ATTACHMENTS</span>${esc(c.attach.en)}</p><p><span class="lang">EKLER</span>${esc(c.attach.tr)}</p></div>`:""}`:""}`;
 }
 
 function buildText(lang){
@@ -777,6 +1099,15 @@ function buildText(lang){
   if(E) out.push((B?"EN: ":"")+c.equip.en);
   if(R) out.push((B?"TR: ":"")+c.equip.tr);
   out.push("");
+  if(c.prec){
+    out.push(L("SAFETY PRECAUTIONS","GÜVENLİK ÖNLEMLERİ")+":");
+    if(E) out.push((B?"EN: ":"")+c.prec.en);
+    if(R) out.push((B?"TR: ":"")+c.prec.tr);
+    out.push("");
+    out.push(L("TRAINING NEEDS IDENTIFIED","BELİRLENEN EĞİTİM İHTİYACI")+": "+L("None","Yok"));
+    out.push("");
+    if(c.attach){out.push(L("ATTACHMENTS","EKLER")+":");if(E) out.push((B?"EN: ":"")+c.attach.en);if(R) out.push((B?"TR: ":"")+c.attach.tr);out.push("");}
+  }
   out.push(L("REMARKS","DEĞERLENDİRME")+":");
   if(E) out.push((B?"EN: ":"")+c.remarks.en);
   if(R) out.push((B?"TR: ":"")+c.remarks.tr);
@@ -789,11 +1120,14 @@ function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTim
 function copy(lang){
   const txt=buildText(lang);
   const fb=()=>{const f=$("fallback");f.hidden=false;f.value=txt;f.focus();f.select();toast("Metin seçildi, kopyala tuşuna bas");};
-  try{navigator.clipboard.writeText(txt).then(()=>{$("fallback").hidden=true;toast("Kopyalandı: "+(lang==="both"?"EN+TR":lang.toUpperCase()))},fb)}catch(e){fb()}
+  try{navigator.clipboard.writeText(txt).then(()=>{$("fallback").hidden=true;const mk=markCurrentDone();toast("Kopyalandı: "+(lang==="both"?"EN+TR":lang.toUpperCase())+(mk?" · Yıllık planda ✓":""))},fb)}catch(e){fb()}
 }
 
-$("tabDrill").onclick=()=>{tab="drill";$("tabDrill").setAttribute("aria-selected","true");$("tabTrain").setAttribute("aria-selected","false");$("drillPanel").hidden=false;$("trainPanel").hidden=true;render()};
-$("tabTrain").onclick=()=>{tab="train";$("tabTrain").setAttribute("aria-selected","true");$("tabDrill").setAttribute("aria-selected","false");$("drillPanel").hidden=true;$("trainPanel").hidden=false;render()};
+function selectTab(t){tab=t;[["drill","tabDrill","drillPanel"],["train","tabTrain","trainPanel"],["plan","tabPlan","planPanel"]].forEach(([k,b,p])=>{$(b).setAttribute("aria-selected",String(k===t));$(p).hidden=k!==t});
+  const rec=t!=="plan";$("record").hidden=!rec;$("extraWrap").hidden=!rec;document.querySelector(".copybar").hidden=!rec;if(!rec)$("fallback").hidden=true;render()}
+$("tabDrill").onclick=()=>selectTab("drill");$("tabTrain").onclick=()=>selectTab("train");$("tabPlan").onclick=()=>selectTab("plan");
+$("planBody").addEventListener("change",e=>{const c=e.target.closest("[data-pid]");if(!c)return;setDone(c.dataset.pid,c.checked);renderPlan()});
+$("planBody").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;openFromPlan(b.dataset.open,b.dataset.key,+b.dataset.m)});
 $("monthChips").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;drillId=b.dataset.d;areaOverride="auto";render()};
 $("drillSel").onchange=e=>{drillId=e.target.value;areaOverride="auto";render()};
 $("drillOpts").onchange=e=>{if(e.target.id==="areaSel")areaOverride=e.target.value;if(e.target.id==="xmChk")xm=e.target.checked;render()};
