@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gemi Talim Planlayıcı</title>
-<meta name="theme-color" content="#8B192C">
+<title>DG Talim</title>
+<meta name="theme-color" content="#F1F3F5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DG Talim">
@@ -16,173 +16,235 @@
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: one narrow working column like a logbook page; inputs on top, generated record below, copy bar pinned to the bottom edge. */
 :root{
-  --bg:#EAEFF1; --surface:#FFFFFF; --ink:#13263A; --muted:#5A6B7B; --line:#C9D3DA;
-  --orange:#8B192C; --orange-soft:#F7E4E7; --navy:#1C3D5A; --ok:#2F7A4F;
-  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
-  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --bg:#F1F3F5; --surface:#FFFFFF; --ink:#1E2A3A; --muted:#5E6A77; --line:#DADFE4;
+  --brand:#8B192C; --ok:#2E7D4F; --warn:#9A5B00; --focus:#2F6FD0;
+  --f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --tabh:58px;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0B1620; --surface:#12202D; --ink:#E3EAF0; --muted:#94A5B4; --line:#253849;
-  --orange:#FD8D1E; --orange-soft:#3A2414; --navy:#9EC4E6; --ok:#6CC594; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0B1620; --surface:#12202D; --ink:#E3EAF0; --muted:#94A5B4; --line:#253849;
-  --orange:#FD8D1E; --orange-soft:#3A2414; --navy:#9EC4E6; --ok:#6CC594; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
-.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 120px;display:flex;flex-direction:column;gap:18px}
-header{display:flex;flex-direction:column;gap:2px}
-.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.brand img{border-radius:10px;flex:none}
-.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
-h1{font-family:var(--f-display);font-weight:700;font-size:34px;line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
-.sub{color:var(--muted);font-size:13px}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
-.tabs button{font-family:var(--f-display);font-size:19px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:10px;border:0;background:var(--surface);color:var(--ink);cursor:pointer}
-.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:14px}
-.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media (max-width:460px){.row{grid-template-columns:1fr 1fr}.row .full{grid-column:1/-1}.row2{grid-template-columns:1fr}}
-label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-family:var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:0}
-input,select,textarea{font:inherit;font-family:var(--f-body);font-size:15px;letter-spacing:0;text-transform:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%;min-width:0}
-textarea{min-height:64px;resize:vertical}
-input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
-details summary{cursor:pointer;font-weight:600;font-size:14px}
-details[open] summary{margin-bottom:12px}
-.sectionlabel{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
-.chip .fq{font-family:var(--f-mono);font-size:10px;letter-spacing:.06em;padding:1px 6px;border-radius:4px;background:var(--line);color:var(--ink)}
-.chip[aria-pressed="true"]{border-color:var(--orange);background:var(--orange-soft)}
-.chip[aria-pressed="true"] .fq{background:var(--orange);color:var(--bg)}
-.note{font-size:13px;color:var(--muted)}
-.warn{font-size:13px;border-left:3px solid var(--orange);padding:6px 10px;background:var(--orange-soft);border-radius:0 6px 6px 0}
-.check{flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-family:var(--f-body);font-size:14px;color:var(--ink)}
-.check input{width:auto}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{max-width:720px;margin:0 auto;padding:0 0 calc(var(--tabh) + 24px + env(safe-area-inset-bottom,0px))}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px max(16px,env(safe-area-inset-left,0px)) 6px max(16px,env(safe-area-inset-left,0px));background:rgba(241,243,245,.94);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid transparent}
+.bar.scrolled{border-bottom-color:var(--line)}
+.bar img{width:28px;height:28px;border-radius:7px}
+.bar h1{font-size:17px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-ship{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.back{display:flex;align-items:center;gap:2px;min-height:44px;margin-left:-8px;padding:0 8px;border:0;background:none;color:var(--brand);font-size:17px;cursor:pointer}
+.back svg{width:12px;height:20px}
+
+/* page heads */
+.phead{padding:14px 16px 6px}
+.phead h2{font-size:28px;line-height:1.15;font-weight:700;margin:0;letter-spacing:-.01em}
+.phead p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.phead .datechg{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:var(--brand);font-size:15px}
+.phead .datechg input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);min-height:36px}
+
+/* fire zone strip: the one distinctive element */
+.zones{margin:12px 16px 4px;display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.zones div{position:relative;padding:8px 6px 7px;background:#E3E7EB;font-size:13px;line-height:1.2;color:var(--muted);text-align:center}
+.zones div:first-child{border-radius:8px 0 0 8px}.zones div:last-child{border-radius:0 8px 8px 0}
+.zones div.on{background:var(--ink);color:#fff;font-weight:600}
+.zones div small{display:block;font-size:11px;opacity:.8;font-variant-numeric:tabular-nums}
+.zcap{margin:0 16px 8px;font-size:13px;color:var(--muted)}
+
+/* grouped lists */
+.gh{margin:22px 16px 6px;font-size:15px;font-weight:600;color:var(--ink)}
+.gh span{font-weight:400;color:var(--muted)}
+.list{margin:0 12px;background:var(--surface);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;background:none;text-align:left;cursor:pointer;position:relative}
+.row+.row::before{content:"";position:absolute;left:50px;right:0;top:0;height:1px;background:var(--line)}
+.row:active{background:#EEF1F4}
+.st{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #AEB6BF;display:grid;place-items:center}
+.st.done{background:var(--ok);border-color:var(--ok)}
+.st.done::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.st.late{border-color:var(--brand)}
+.rt{flex:1;min-width:0}
+.rt b{display:block;font-weight:500;font-size:16px}
+.rt small{display:block;color:var(--muted);font-size:14px;margin-top:1px}
+.rt small.late{color:var(--brand)}
+.chev{flex:none;width:8px;height:14px;color:#A5AEB8}
+.list.plain .row{cursor:default}
+
+/* forms */
+.form{margin:12px 12px 0;padding:6px 14px 14px;background:var(--surface);border-radius:12px}
+label.f{display:block;margin-top:10px;font-size:14px;color:var(--muted)}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#FAFBFC;color:var(--ink);font-size:16px}
+label.f textarea{min-height:88px;resize:vertical}
+.r3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.r3>*,.r2>*{min-width:0}
+label.f input{min-width:0}
+@media (max-width:600px){.r3{grid-template-columns:1fr 1fr}.r3>label:first-child{grid-column:1/-1}}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.r2{grid-template-columns:1fr}}
+.note{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.warn{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#FFF4E2;color:#6B4200;font-size:14px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;font-size:15px;color:var(--ink)}
+.check input{width:22px;height:22px;accent-color:var(--brand)}
+details.more{margin:12px 12px 0;background:var(--surface);border-radius:12px;padding:0 14px}
+details.more summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--brand);font-size:15px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more[open]{padding-bottom:14px}
+.bk{display:grid;gap:8px;margin-top:12px}
+.bk button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#FAFBFC;cursor:pointer}
+.chips[hidden],#monthLabel[hidden]{display:none}
+
 /* record */
-.record{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:8px;padding:18px 16px;display:flex;flex-direction:column;gap:16px}
-.rhead{display:flex;flex-direction:column;gap:6px}
-.rtitle{font-family:var(--f-display);font-size:26px;font-weight:700;line-height:1.05;margin:0}
-.rtitle span{display:block;font-size:17px;color:var(--muted);font-weight:600}
-.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
-.meta b{color:var(--ink);font-weight:500}
-.bi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:600px){.bi{grid-template-columns:1fr}}
-.bi p{margin:0;min-width:0}
-.lang{font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;color:var(--orange);margin-right:6px}
-.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.tl li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.tl li:first-child{border-top:0}
-.duties{display:grid;grid-template-columns:minmax(84px,auto) minmax(0,1fr);gap:0 12px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.duties>div{padding:8px 10px;border-top:1px solid var(--line)}
-.duties>div:nth-child(-n+2){border-top:0}
-.duties .rk{font-family:var(--f-mono);font-size:12px;color:var(--orange);background:var(--bg)}
-.duties .rk small{display:block;color:var(--muted);font-size:11px}
-.duties .dt{font-size:14px}
-.duties .dt span{display:block;color:var(--muted);font-size:13px}
-.bk{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
-.bk button{font:inherit;font-size:14px;padding:9px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.moved{border:2px solid var(--orange);background:var(--orange-soft);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.5}
-.moved a{color:var(--orange);font-weight:600;word-break:break-all}
-.crewline{font-size:13px;color:var(--muted)}
-.tl time{font-family:var(--f-mono);font-size:15px;color:var(--orange);font-variant-numeric:tabular-nums;padding-top:1px}
-.tl .en{font-weight:500}
-.tl .tr{color:var(--muted);font-size:14px;margin-top:3px}
-.copybar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
-.copybar .in{max-width:780px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;gap:8px}
-.copybar button{font-family:var(--f-display);font-size:17px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border:0;border-radius:6px;padding:11px 8px;cursor:pointer;background:var(--bg);color:var(--ink)}
-.copybar button.main{background:var(--orange);color:var(--bg)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ok);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:6}
-#fallback{width:100%;min-height:160px;font-family:var(--f-mono);font-size:12px}
-@media (prefers-reduced-motion:no-preference){.chip,.tabs button{transition:background .15s,border-color .15s}}
-.psum{font-size:14px;color:var(--muted);margin:0 0 12px}
-.pm{border:1.5px solid var(--line,#ccd);border-radius:8px;margin:0 0 10px;background:var(--surface)}
-.pm.cur{border-color:var(--orange)}
-.pm summary{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;cursor:pointer;font-family:var(--f-display);font-size:19px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
-.pn{font-family:var(--f-mono);font-size:13px;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--ink)}
-.pn.full{background:var(--ok);color:#fff}.pn.late{background:#c0392b;color:#fff}
-.pg{padding:0 14px 12px}.ph{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
-.pg ul{list-style:none;margin:0;padding:0}.pg li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--line,#ccd)}
-.pg li:first-child{border-top:0}.pc input{width:20px;height:20px;accent-color:var(--ok)}
-.pl{flex:1;text-align:left;background:none;border:0;padding:2px 0;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
-.pl small{font-family:var(--f-mono);font-size:10px;color:var(--muted);margin-left:4px}
-.pg li.ok .pl{color:var(--muted);text-decoration:line-through}.pd{font-family:var(--f-mono);font-size:11px;color:var(--ok)}
+.record{margin:12px 12px 0;padding:18px 16px 8px;background:var(--surface);border-radius:12px}
+.rtitle{font-size:22px;line-height:1.2;font-weight:700;margin:0}
+.rtitle span{display:block;font-size:16px;font-weight:400;color:var(--muted);margin-top:2px}
+.rmeta{margin:8px 0 0;color:var(--muted);font-size:14px}
+.bi{margin:14px 0 0}
+.bi p{margin:0}
+.bi p+p{margin-top:2px;color:var(--muted)}
+.rh{margin:20px 0 6px;font-size:15px;font-weight:600}
+.tl{list-style:none;margin:16px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:54px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.tl time{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tl .en{font-size:15px}
+.tl .tr{font-size:14px;color:var(--muted);margin-top:3px}
+.duties{display:grid;grid-template-columns:auto 1fr;border-top:1px solid var(--line)}
+.duties .rk,.duties .dt{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.duties .rk{padding-right:14px;font-weight:500;white-space:nowrap}
+.duties .rk small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.duties .dt span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+
+/* bottom bars */
+.tabbar,.copybar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabbar .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabbar button{min-height:var(--tabh);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--muted);cursor:pointer}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-selected="true"]{color:var(--brand)}
+.copybar .in{max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-left,0px))}
+.seg{display:flex;background:#EEF1F4;border-radius:10px;padding:2px}
+.seg button{min-height:40px;min-width:44px;padding:0 10px;border:0;border-radius:8px;background:none;font-size:14px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(30,42,58,.15)}
+.copybar .main{flex:1;min-height:44px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.copybar .sec{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:16px;cursor:pointer}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:7;max-width:90vw}
+#fallback{display:block;width:calc(100% - 24px);margin:12px;min-height:160px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.moved{margin:12px;padding:12px;border-radius:12px;background:#FFF4E2;font-size:14px}
+
+/* yearly plan */
+.psum{margin:4px 16px 8px;font-size:14px;color:var(--muted)}
+.pm{margin:0 12px 10px;background:var(--surface);border-radius:12px;overflow:hidden}
+.pm summary{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 14px;cursor:pointer;font-size:17px;font-weight:600;list-style:none}
+.pm summary::-webkit-details-marker{display:none}
+.pn{font-size:14px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.pn.full{color:var(--ok)}.pn.late{color:var(--brand)}
+.pm.cur summary{color:var(--brand)}
+.pg{padding:0 0 6px}
+.ph{margin:8px 14px 2px;font-size:14px;color:var(--muted)}
+.pg ul{list-style:none;margin:0;padding:0}
+.pg li{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 14px 0 6px;border-top:1px solid var(--line)}
+.pc{display:grid;place-items:center;width:44px;height:44px;flex:none;cursor:pointer}
+.pc input{width:22px;height:22px;accent-color:var(--ok);margin:0}
+.pl{flex:1;min-height:44px;text-align:left;background:none;border:0;padding:4px 0;color:var(--ink);font-size:15px;cursor:pointer}
+.pl small{color:var(--muted);font-size:13px;margin-left:4px}
+.pg li.ok .pl{color:var(--muted)}
+.pd{font-size:13px;color:var(--ok);font-variant-numeric:tabular-nums}
+@media (min-width:900px){.app{padding-top:12px}.phead h2{font-size:32px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-<div class="wrap">
-  <div class="moved" id="moved" hidden><b>Uygulama taşındı.</b> Yeni adres: <a href="https://dg-talim.netlify.app" target="_blank" rel="noopener">dg-talim.netlify.app</a><br>1) Aşağıda "Gemi bilgileri"ni aç, <b>Bilgileri yedekle</b> ile kodu kopyala. 2) Yeni adresi aç, ana ekrana ekle, kodu <b>Geri yükle</b>. 3) Sonra bu eski ikonu sil.</div>
-  <header>
-    <div class="brand"><img src="icons/icon-192.png" alt="" width="44" height="44" id="logo"><div class="eyebrow" id="shipEyebrow">ISM · SOLAS III/19</div></div>
-    <h1>Talim &amp; Eğitim Planlayıcı</h1>
-    <div class="sub">Tarih ve saat aralığını gir; o haftanın talimi veya eğitimi İngilizce–Türkçe hazırlanır, ISM formuna kopyalanır.</div>
+<div class="app">
+  <div class="moved" id="moved" hidden><b>Uygulama taşındı.</b> Yeni adres: <a href="https://dg-talim.netlify.app" target="_blank" rel="noopener">dg-talim.netlify.app</a>. Ayarlar'dan yedek kodunu kopyala, yeni adreste geri yükle, sonra bu eski ikonu sil.</div>
+  <header class="bar" id="bar">
+    <button class="back" id="backBtn" type="button" hidden aria-label="Geri"><svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg><span id="backLbl">Bu hafta</span></button>
+    <img src="icons/icon-192.png" alt="" id="logo">
+    <h1 id="barTitle">Talim ve eğitim</h1>
+    <span class="bar-ship" id="shipEyebrow"></span>
   </header>
 
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tabDrill" aria-selected="true">Talim · Drill</button>
-    <button role="tab" id="tabTrain" aria-selected="false">Eğitim · Training</button>
-    <button role="tab" id="tabPlan" aria-selected="false">Yıllık Plan</button>
-  </div>
+  <section id="homeView"><div id="homeBody"></div></section>
 
-  <section class="panel">
-    <div class="row">
-      <label class="full">Tarih<input type="date" id="date"></label>
-      <label>Başlangıç<input type="time" id="start" value="10:00"></label>
-      <label>Bitiş<input type="time" id="end" value="10:45"></label>
-    </div>
-    <div class="note" id="weekInfo"></div>
-    <details id="shipDetails">
-      <summary>Gemi bilgileri (isteğe bağlı)</summary>
-      <div class="row2">
-        <label>Gemi adı<input id="ship" placeholder="M/V ..."></label>
-        <label>Yöneten (rütbe / ad)<input id="cond" placeholder="C/O ..."></label>
-        <label>Mevki<input id="pos" placeholder="40°58'N 028°50'E / Limanda"></label>
-        <label>Hava / Deniz<input id="wx" placeholder="NW 4, deniz 3, açık"></label>
-        <label>Sefer no<input id="voy" placeholder="01/27"></label>
-        <label>Katılımcı sayısı<input id="npart" inputmode="numeric" placeholder="8"></label>
-        <label>Kaptan adı<input id="msn" placeholder="Ad Soyad"></label>
-        <label>2. Kaptan (C/O) adı<input id="con" placeholder="Ad Soyad"></label>
-        <label>Başmühendis adı<input id="cen" placeholder="Ad Soyad"></label>
-        <label>Görev nedeniyle katılamayan<input id="absduty" placeholder="NIL"></label>
+  <section id="recView" hidden>
+    <div class="form">
+      <div class="r3">
+        <label class="f">Tarih<input type="date" id="date"></label>
+        <label class="f">Başlangıç<input type="time" id="start" value="10:00"></label>
+        <label class="f">Bitiş<input type="time" id="end" value="10:45"></label>
       </div>
-      <label>Personel listesi (eğitim formu için; her satır: RÜTBE ; AD SOYAD)<textarea id="crewlist" rows="8" placeholder="MASTER ; AD SOYAD&#10;CHF OFF ; AD SOYAD&#10;2ND OFF ; AD SOYAD&#10;CHF ENG ; AD SOYAD&#10;OS ; AD SOYAD&#10;OS ; AD SOYAD&#10;OILER ; AD SOYAD&#10;COOK ; AD SOYAD"></textarea></label>
-      <p class="note">Bu bilgiler yalnızca bu cihazda saklanır ve şirket formlarının (Word) imza ve personel alanlarına yazılır.</p>
-      <div class="bk"><button type="button" id="bkCopy">Bilgileri yedekle (kodu kopyala)</button><label>Yedek kodu yapıştır<input id="bkIn" placeholder="Yedek kodunu buraya yapıştır"></label><button type="button" id="bkLoad">Geri yükle</button></div>
-      <p class="crewline">Personel (8): Master, C/O, 2/O, C/E, Oiler, AB-1, AB-2, Cook. Senaryolar ve görevler yalnızca bu kişilerle yazılır.</p>
+      <p class="note" id="weekInfo"></p>
+      <div id="drillPanel">
+        <div id="monthLabel" hidden></div><div class="chips" id="monthChips" hidden></div>
+        <label class="f">Talim<select id="drillSel"></select></label>
+        <div id="drillOpts"></div>
+      </div>
+      <div id="trainPanel" hidden>
+        <label class="f">Eğitim konusu<select id="topicSel"></select></label>
+        <p class="note" id="topicNote"></p>
+      </div>
+    </div>
+    <details class="more" id="extraWrap"><summary>Kayda not ekle</summary>
+      <label class="f">Not<textarea id="extra" placeholder="Örneğin: yeni katılan 2 personel ilk kez katıldı."></textarea></label>
     </details>
+    <article class="record" id="record" aria-live="polite"></article>
+    <textarea id="fallback" hidden readonly></textarea>
   </section>
 
-  <section class="panel" id="drillPanel">
-    <div class="sectionlabel" id="monthLabel">Bu ayın talimleri</div>
-    <div class="chips" id="monthChips"></div>
-    <label>Diğer talim seç<select id="drillSel"></select></label>
-    <div id="drillOpts"></div>
+  <section id="planPanel" hidden>
+    <div class="phead"><h2>Yıllık plan</h2></div>
+    <div id="planBody"></div>
   </section>
 
-  <section class="panel" id="trainPanel" hidden>
-    <div class="sectionlabel">Bu haftanın eğitimi</div>
-    <label>Eğitim konusu<select id="topicSel"></select></label>
-    <div class="note" id="topicNote"></div>
+  <section id="setView" hidden>
+    <div class="phead"><h2>Ayarlar</h2><p>Kayıtlara ve şirket formlarına yazılır. Yalnızca bu cihazda saklanır.</p></div>
+    <div id="shipDetails">
+      <div class="gh">Gemi</div>
+      <div class="form">
+        <div class="r2">
+          <label class="f">Gemi adı<input id="ship" placeholder="M/V ..."></label>
+          <label class="f">Sefer no<input id="voy" placeholder="01/27"></label>
+          <label class="f">Talimi yöneten<input id="cond" placeholder="C/O ..."></label>
+          <label class="f">Mevki<input id="pos" placeholder="40°58'N 028°50'E veya liman adı"></label>
+          <label class="f">Hava ve deniz<input id="wx" placeholder="NW 4, deniz 3, açık"></label>
+          <label class="f">Katılımcı sayısı<input id="npart" inputmode="numeric" placeholder="8"></label>
+        </div>
+        <label class="f">Görev nedeniyle katılamayan<input id="absduty" placeholder="NIL"></label>
+      </div>
+      <div class="gh">İmzalar</div>
+      <div class="form">
+        <div class="r2">
+          <label class="f">Kaptan<input id="msn" placeholder="Ad soyad"></label>
+          <label class="f">2. Kaptan<input id="con" placeholder="Ad soyad"></label>
+          <label class="f">Başmühendis<input id="cen" placeholder="Ad soyad"></label>
+        </div>
+      </div>
+      <div class="gh">Personel <span>eğitim formu için</span></div>
+      <div class="form">
+        <label class="f">Her satıra bir kişi: rütbe ; ad soyad<textarea id="crewlist" rows="8" placeholder="MASTER ; AD SOYAD&#10;CHF OFF ; AD SOYAD&#10;2ND OFF ; AD SOYAD&#10;CHF ENG ; AD SOYAD&#10;OS ; AD SOYAD&#10;OS ; AD SOYAD&#10;OILER ; AD SOYAD&#10;COOK ; AD SOYAD"></textarea></label>
+        <p class="note crewline">Senaryolardaki görevler 8 kişiye göre yazılır: Kaptan, 2. Kaptan, 2. Zabit, Başmühendis, Yağcı, AB-1, AB-2, Aşçı.</p>
+      </div>
+      <div class="gh">Yedek</div>
+      <div class="form">
+        <div class="bk"><button type="button" id="bkCopy">Yedek kodunu kopyala</button>
+          <label class="f">Yedek kodu<input id="bkIn" placeholder="Kodu buraya yapıştır"></label>
+          <button type="button" id="bkLoad">Geri yükle</button></div>
+      </div>
+    </div>
   </section>
-
-  <section class="panel" id="planPanel" hidden><div id="planBody"></div></section>
-
-  <label id="extraWrap">Ek not (kayda eklenir)<textarea id="extra" placeholder="Örn: Yeni katılan 2 personel ilk kez katıldı."></textarea></label>
-
-  <article class="record" id="record" aria-live="polite"></article>
-  <textarea id="fallback" hidden readonly></textarea>
 </div>
 
-<div class="copybar"><div class="in">
-  <button class="main" id="cpBoth">Kopyala EN+TR</button>
-  <button id="cpEn">EN</button>
-  <button id="cpTr">TR</button>
-  <button id="cpWord">Word</button>
+<nav class="tabbar" id="tabbar" aria-label="Bölümler"><div class="in">
+  <button id="tabHome" type="button" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14.5l2 2 4-4" stroke-linecap="round"/></svg>Bu hafta</button>
+  <button id="tabPlan" type="button" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="18" r="1.3"/></svg>Plan</button>
+  <button id="tabSet" type="button" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2 1.2M17.8 15.3l2 1.2M4.2 16.5l2-1.2M17.8 8.7l2-1.2" stroke-linecap="round"/><circle cx="12" cy="12" r="7"/></svg>Ayarlar</button>
+</div></nav>
+
+<div class="copybar" id="copybar" hidden><div class="in">
+  <div class="seg" id="langSeg" role="group" aria-label="Kopyalama dili">
+    <button type="button" data-l="both" aria-pressed="true">EN+TR</button><button type="button" data-l="en" aria-pressed="false">EN</button><button type="button" data-l="tr" aria-pressed="false">TR</button>
+  </div>
+  <button class="main" id="cpCopy" type="button">Kopyala</button>
+  <button class="sec" id="cpWord" type="button">Word</button>
 </div></div>
 <div class="toast" id="toast" hidden>Kopyalandı</div>
 
@@ -881,15 +943,15 @@ function renderPlan(){
     const items=[...wItems,...sms.map(([k,x])=>({id:planId(y,m,"d",k),k,x,t:"d"})),...isp.map(([k,x])=>({id:planId(y,m,"d",k),k,x,t:"i"})),...wks.map(o=>({id:planId(y,m,"t",o.w),w:o.w,mon:o.mon,t:"t"}))];
     const n=items.filter(i=>done[i.id]).length; tot+=items.length; ok+=n;
     const li=i=>{const chk=!!done[i.id];
-      const lab=i.t==="t"?`<b>H${pad(i.w)}</b> · ${esc(TOPICS[(i.w-1)%26].t.tr)} <small>${fmtD(i.mon)}</small>`:i.t==="w"?`<b>H${pad(i.w)}</b> · ${esc(i.x.tr)}${i.k==="fire"?` <small>Bölge ${(i.w-1)%4+1}: ${esc(FIRE_AREAS[(i.w-1)%4].n.tr)}</small>`:` <small>${fmtD(i.mon)}</small>`}`:`${esc(i.x.tr)} <small>${i.t==="i"?"ISPS":IV_TR[i.x.iv]}</small>`;
-      return `<li class="${chk?"ok":""}"><label class="pc"><input type="checkbox" data-pid="${i.id}" ${chk?"checked":""}></label><button class="pl" data-open="${i.t}" data-key="${i.t==="t"?i.w:i.k}" data-w="${i.w||""}" data-m="${m}">${lab}</button>${chk?`<span class="pd">✓ ${done[i.id].slice(8,10)}.${done[i.id].slice(5,7)}</span>`:""}</li>`};
+      const lab=i.t==="t"?`${i.w}. hafta: ${esc(TOPICS[(i.w-1)%26].t.tr)}`:i.t==="w"?`${i.w}. hafta: ${esc(i.x.tr)}${i.k==="fire"?` <small>${esc(FIRE_AREAS[(i.w-1)%4].n.tr)}</small>`:""}`:`${esc(i.x.tr)}${i.t==="i"?"":` <small>${IV_TXT[i.x.iv].toLowerCase()}</small>`}`;
+      return `<li class="${chk?"ok":""}"><label class="pc"><input type="checkbox" data-pid="${i.id}" ${chk?"checked":""}></label><button class="pl" data-open="${i.t}" data-key="${i.t==="t"?i.w:i.k}" data-w="${i.w||""}" data-m="${m}">${lab}</button>${chk?`<span class="pd">${+done[i.id].slice(8,10)} ${MON_S[+done[i.id].slice(5,7)-1]}</span>`:""}</li>`};
     html+=`<details class="pm${m===cm?" cur":""}" ${m===cm?"open":""}><summary><span>${MONTHS_TR[m]} ${y}</span><span class="pn ${n===items.length?"full":m<cm&&n<items.length?"late":""}">${n}/${items.length}</span></summary>
-      <div class="pg"><div class="ph">Haftalık talimler · Yangın ve Gemi Terk</div><ul>${wItems.map(li).join("")}</ul>
-      <div class="ph">Aylık ve dönemsel talimler · SMS</div><ul>${sms.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"d"})).join("")}</ul>
+      <div class="pg"><div class="ph">Haftalık talimler</div><ul>${wItems.map(li).join("")}</ul>
+      <div class="ph">Aylık ve dönemsel talimler</div><ul>${sms.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"d"})).join("")}</ul>
       <div class="ph">ISPS talimleri</div><ul>${isp.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"i"})).join("")}</ul>
       <div class="ph">Haftalık eğitimler</div><ul>${wks.map(o=>li({id:planId(y,m,"t",o.w),w:o.w,mon:o.mon,t:"t"})).join("")}</ul></div></details>`;
   }
-  $("planBody").innerHTML=`<div class="psum">${y} yılı: <b>${ok}/${tot}</b> tamamlandı · Plan şirket takvimlerine göredir: SS-05-I-49/B talim takvimi, SS-05-I-21A eğitim takvimi ve yıllık ISPS talim programı. Bir kaydı kopyaladığında ilgili madde otomatik işaretlenir.</div>`+html;
+  $("planBody").innerHTML=`<p class="psum">${y} yılında ${tot} maddenin ${ok} tanesi yapıldı. Bir kaydı kopyalayınca ya da Word olarak indirince ilgili madde kendiliğinden işaretlenir.</p>`+html;
 }
 function openFromPlan(t,key,m,w){
   const y=getDate().getFullYear();
@@ -899,14 +961,51 @@ function openFromPlan(t,key,m,w){
   scrollTo({top:0,behavior:"smooth"});
 }
 function setDate(d){$("date").value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+/* ---------------- HOME: this week ---------------- */
+const CHEV='<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg>';
+const IV_TXT={W:"Her hafta",1:"Ayda bir",2:"İki ayda bir",3:"Üç ayda bir",6:"Altı ayda bir"};
+const MON_S=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+function weekInfoOf(d){const w=isoWeek(d),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));const th=new Date(mon);th.setDate(mon.getDate()+3);const sun=new Date(mon);sun.setDate(mon.getDate()+6);return {w,mon,th,sun,y:th.getFullYear(),m:th.getMonth()}}
+function idWeekDrill(d,k){const o=weekInfoOf(d);return `${o.y}-W${pad(o.w)}-${k}`}
+function idWeekTrain(d){const o=weekInfoOf(d);return `${o.y}-W${pad(o.w)}`}
+function idMonth(d,k){return `${d.getFullYear()}-${mm(d.getMonth())}-${k}`}
+function doneTxt(v){return `Yapıldı, ${+v.slice(8,10)} ${MON_S[+v.slice(5,7)-1]}`}
+function rangeTxt(o){const a=o.mon,b=o.sun;return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MONTHS_TR[b.getMonth()]} ${b.getFullYear()}`:`${a.getDate()} ${MONTHS_TR[a.getMonth()]} – ${b.getDate()} ${MONTHS_TR[b.getMonth()]} ${b.getFullYear()}`}
+function hrow(go,st,title,sub,late){return `<button class="row" type="button" data-go="${go}"><span class="st${st?" done":late?" late":""}" aria-label="${st?"Yapıldı":"Bekliyor"}"></span><span class="rt"><b>${esc(title)}</b>${sub?`<small class="${late&&!st?"late":""}">${esc(sub)}</small>`:""}</span>${CHEV}</button>`}
+function renderHome(){
+  const d=getDate(), o=weekInfoOf(d), mo=d.getMonth(), done=doneMap(), z=(o.w-1)%4;
+  const zn=[["Ambar","Ambarlar"],["Yaşam","Yaşam mahalli"],["Makine","Makine dairesi"],["Güverte","Güverte"]];
+  const wk=Object.entries(DRILLS).filter(([k,x])=>x.iv==="W"&&x.months.includes(mo));
+  const sms=Object.entries(DRILLS).filter(([k,x])=>x.cat!=="isps"&&x.iv!=="W"&&x.months.includes(mo));
+  const isp=Object.entries(DRILLS).filter(([k,x])=>x.cat==="isps"&&x.months.includes(mo));
+  const today=new Date(), pastMonth=d.getFullYear()<today.getFullYear()||(d.getFullYear()===today.getFullYear()&&mo<today.getMonth());
+  const tIdx=(o.w-1)%26, tId=idWeekTrain(d);
+  let h=`<div class="phead"><h2>Bu hafta</h2><p>${o.w}. hafta, ${rangeTxt(o)}</p>
+    <label class="datechg">Başka bir tarih<input type="date" id="homeDate" value="${$("date").value}"></label></div>
+    <div class="zones" aria-label="Yangın bölgesi döngüsü">${zn.map((n,i)=>`<div class="${i===z?"on":""}">${n[0]}<small>${i===z?"bu hafta":(((i-z+4)%4)+"")+" hafta sonra"}</small></div>`).join("")}</div>
+    <p class="zcap">Yangın talimi bu hafta ${zn[z][1].toLowerCase()} bölgesinde.</p>
+    <div class="gh">Bu hafta yapılacaklar</div><div class="list">`;
+  wk.forEach(([k,x])=>{const id=idWeekDrill(d,k),v=done[id];
+    const sub=v?doneTxt(v):k==="fire"?zn[z][1]:(x.xm&&x.xm.includes(mo)?"Bu ay filikalar suya indirilecek":"");
+    h+=hrow("d:"+k,!!v,x.tr,sub)});
+  {const v=done[tId];h+=hrow("t",!!v,TOPICS[tIdx].t.tr,v?doneTxt(v):"Haftalık eğitim")}
+  h+=`</div><div class="gh">${MONTHS_TR[mo]} ayında</div><div class="list">`;
+  sms.forEach(([k,x])=>{const v=done[idMonth(d,k)];h+=hrow("d:"+k,!!v,x.tr,v?doneTxt(v):pastMonth?"Yapılmadı":IV_TXT[x.iv],pastMonth)});
+  h+=`</div><div class="gh">ISPS talimleri <span>${MONTHS_TR[mo]}</span></div><div class="list">`;
+  isp.forEach(([k,x])=>{const v=done[idMonth(d,k)];h+=hrow("d:"+k,!!v,x.tr,v?doneTxt(v):pastMonth?"Yapılmadı":"",pastMonth)});
+  h+=`</div><div class="gh">Diğer</div><div class="list">${hrow("any","", "Plan dışı bir talim","Listeden istediğin talimi seç")}${hrow("anyt","","Başka bir eğitim konusu","26 konudan birini seç")}</div>`;
+  $("homeBody").innerHTML=h;
+}
+function openRecord(go){
+  if(go==="t"){topicOverride="auto";selectTab("train");return}
+  if(go==="anyt"){selectTab("train");setTimeout(()=>$("topicSel").focus(),50);return}
+  if(go==="any"){selectTab("drill");setTimeout(()=>$("drillSel").focus(),50);return}
+  drillId=go.slice(2);areaOverride="auto";selectTab("drill");
+}
 function markCurrentDone(){
-  const d=getDate(), y=d.getFullYear(), m=d.getMonth();
-  let id;
-  if(tab==="drill"){ if(!DRILLS[drillId].months.includes(m)) return false;
-    if(DRILLS[drillId].iv==="W"){const w=isoWeek(d),o=[...weeksOfMonth(y,m),...weeksOfMonth(m?y:y-1,m?m-1:11),...weeksOfMonth(m<11?y:y+1,m<11?m+1:0)].find(o=>o.w===w);
-      const wm=o?o.mon:d;const th=new Date(wm);th.setDate(th.getDate()+3);id=`${th.getFullYear()}-W${pad(w)}-${drillId}`;}
-    else id=planId(y,m,"d",drillId); }
-  else { const w=isoWeek(d); if(!weeksOfMonth(y,m).some(o=>o.w===w)) return false; if(topicOverride!=="auto"&&+topicOverride!==(w-1)%26) return false; id=planId(y,m,"t",w); }
+  const d=getDate(), m=d.getMonth(); let id;
+  if(tab==="drill"){const D=DRILLS[drillId]; if(!D.months.includes(m)) return false; id=D.iv==="W"?idWeekDrill(d,drillId):idMonth(d,drillId)}
+  else { const w=isoWeek(d); if(topicOverride!=="auto"&&+topicOverride!==(w-1)%26) return false; id=idWeekTrain(d) }
   const was=!!doneMap()[id]; if(!was) setDone(id,true); return !was;
 }
 
@@ -1003,7 +1102,7 @@ function timed(steps,start,end){
 /* ---------------- STATE / UI ---------------- */
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let curK=0, tab="drill", drillId="fire", areaOverride="auto", xm=false, topicOverride="auto";
+let curK=0, tab="home", drillId="fire", areaOverride="auto", xm=false, topicOverride="auto";
 
 const today=new Date(); $("date").value=today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
 SHIP_F.forEach(k=>{const v=store.get("tp_"+k); if(v) $(k).value=v;});
@@ -1012,7 +1111,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().ca
 function backupCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(Object.fromEntries(SHIP_F.map(k=>[k,$(k).value]))))))}
 function restoreCode(code){try{const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));SHIP_F.forEach(k=>{if(o[k]!=null){$(k).value=o[k];store.set("tp_"+k,o[k]);}});render();toast("Bilgiler geri yüklendi");}catch(e){toast("Kod okunamadı, tamamını yapıştır")}}
 
-$("drillSel").innerHTML=[["Talimler · SMS",x=>x.cat!=="isps"],["ISPS talimleri",x=>x.cat==="isps"]].map(([g,f])=>`<optgroup label="${g}">`+Object.entries(DRILLS).filter(([k,d])=>f(d)).map(([k,d])=>`<option value="${k}">${d.tr} · ${d.en}</option>`).join("")+"</optgroup>").join("");
+$("drillSel").innerHTML=[["Talimler",x=>x.cat!=="isps"],["ISPS talimleri",x=>x.cat==="isps"]].map(([g,f])=>`<optgroup label="${g}">`+Object.entries(DRILLS).filter(([k,d])=>f(d)).map(([k,d])=>`<option value="${k}">${d.tr} (${d.en})</option>`).join("")+"</optgroup>").join("");
 $("topicSel").innerHTML=`<option value="auto">Otomatik (haftaya göre)</option>`+TOPICS.map((t,i)=>`<option value="${i}">${i+1}. ${t.t.tr}</option>`).join("");
 
 function getDate(){const v=$("date").value; if(!v) return new Date(); const [y,m,d]=v.split("-").map(Number); return new Date(y,m-1,d);}
@@ -1022,11 +1121,13 @@ let current=null;
 function render(){
   const d=getDate(), wk=isoWeek(d), mo=d.getMonth();
   const dateStr=pad(d.getDate())+"."+pad(mo+1)+"."+d.getFullYear();
-  $("weekInfo").textContent=`${MONTHS_TR[mo]} ${d.getFullYear()} · ISO Hafta ${wk} · Eğitim konusu ${((wk-1)%26)+1}/26`;
+  $("weekInfo").textContent=`${wk}. hafta. Takvime göre eğitim konusu ${((wk-1)%26)+1}. konu.`;
   const start=toMin($("start").value), end=toMin($("end").value);
   let dur=end-start; if(dur<=0) dur+=1440;
 
+  if(tab==="home"){renderHome();return;}
   if(tab==="plan"){renderPlan();return;}
+  if(tab==="set"){return;}
   let r, title, kind;
   if(tab==="drill"){
     $("monthLabel").textContent=`${MONTHS_TR[mo]} ayının talimleri`;
@@ -1040,7 +1141,7 @@ function render(){
     const isXmMonth=!!(D.xm&&D.xm.includes(mo));
     let opts="";
     if(!scheduled) opts+=`<div class="warn">Bu talim ${MONTHS_TR[mo]} ayının planında yok. Yine de senaryo üretildi.</div>`;
-    if(drillId==="fire") opts+=`<label>Yangın bölgesi<select id="areaSel"><option value="auto">Otomatik: ${FIRE_AREAS[autoArea].n.tr} (Hafta ${wk})</option>${FIRE_AREAS.map((a,i)=>`<option value="${i}">${i+1}. ${a.n.tr}</option>`).join("")}</select></label><div class="note">Plana göre bölgeler haftalık sırayla döner: 1. Ambarlar, 2. Yaşam Mahalli, 3. Makine Dairesi, 4. Güverte.</div>`;
+    if(drillId==="fire") opts+=`<label class="f">Yangın bölgesi<select id="areaSel"><option value="auto">Otomatik: ${FIRE_AREAS[autoArea].n.tr} (Hafta ${wk})</option>${FIRE_AREAS.map((a,i)=>`<option value="${i}">${i+1}. ${a.n.tr}</option>`).join("")}</select></label><div class="note">Plana göre bölgeler haftalık sırayla döner: 1. Ambarlar, 2. Yaşam Mahalli, 3. Makine Dairesi, 4. Güverte.</div>`;
     if(drillId==="abandon"){ if(isXmMonth) opts+=`<div class="warn">${MONTHS_TR[mo]} XM ayı: bu ay içinde tüm filikalar suya indirilip seyir yapılacak ve jurnale kaydedilecek.</div>`;
       opts+=`<label class="check"><input type="checkbox" id="xmChk" ${xm?"checked":""}> Bu talimde filikalar suya indirilecek (XM)</label>`; }
     $("drillOpts").innerHTML=opts;
@@ -1061,23 +1162,19 @@ function render(){
     :T("Training completed. All participants attended and signed the attendance sheet.","Eğitim tamamlandı. Tüm katılımcılar hazır bulundu ve katılım listesini imzaladı.");
   current={kind,title,k:tab==="drill"?curK:0,xm:tab==="drill"&&drillId==="abandon"&&xm,week:wk,duties:r.duties||null,sub:r.sub,prec:r.prec||null,attach:r.attach||null,scen:r.scen,steps,equip:r.equip,remarks,dateStr,
     time:`${fmt(start)}–${fmt(end)}`,dur,ship:$("ship").value.trim(),cond:$("cond").value.trim(),pos:$("pos").value.trim(),wx:$("wx").value.trim(),extra:$("extra").value.trim()};
-  $("shipEyebrow").textContent=(current.ship?current.ship+" · ":"")+"ISM · SOLAS III/19";
+  $("shipEyebrow").textContent=current.ship||"";
 
   const c=current;
+  const recBi=(a,b)=>`<div class="bi"><p>${esc(a)}</p><p>${esc(b)}</p></div>`;
   $("record").innerHTML=`
-   <div class="rhead">
-     <div class="eyebrow">${c.kind.en} / ${c.kind.tr}</div>
-     <h2 class="rtitle">${esc(c.title.en)}<span>${esc(c.title.tr)}</span></h2>
-     <div class="meta"><span>Tarih <b>${c.dateStr}</b></span><span>Saat <b>${c.time}</b></span><span>Süre <b>${c.dur} dk</b></span><span>Katılım <b>8/8</b></span>${c.ship?`<span>Gemi <b>${esc(c.ship)}</b></span>`:""}</div>
-     <div class="meta"><span>${esc(c.sub.tr)}</span></div>
-   </div>
-   <div class="bi"><p><span class="lang">EN</span>${esc(c.scen.en)}</p><p><span class="lang">TR</span>${esc(c.scen.tr)}</p></div>
+   <h2 class="rtitle">${esc(c.title.tr)}<span>${esc(c.title.en)}</span></h2>
+   <p class="rmeta">${c.dateStr}, ${c.time} (${c.dur} dk). ${esc(c.sub.tr.replace(/ · /g,", "))}.${c.ship?` ${esc(c.ship)}.`:""}</p>
+   ${recBi(c.scen.en,c.scen.tr)}
    <ol class="tl">${c.steps.map(s=>`<li><time>${s.time}</time><div><div class="en">${esc(s.en)}</div><div class="tr">${esc(s.tr)}</div></div></li>`).join("")}<li><time>${fmt(end)}</time><div><div class="en">${tab==="drill"?"Drill completed.":"Training completed."}</div><div class="tr">${tab==="drill"?"Talim tamamlandı.":"Eğitim tamamlandı."}</div></div></li></ol>
-   ${c.duties?`<div class="sectionlabel">Görev dağılımı · Duties</div><div class="duties">${c.duties.map(d=>`<div class="rk">${esc(CREW[d.k].en)}<small>${esc(CREW[d.k].tr)}</small></div><div class="dt">${esc(d.en)}<span>${esc(d.tr)}</span></div>`).join("")}</div>`:""}
-   <div class="bi"><p><span class="lang">EQUIPMENT</span>${esc(c.equip.en)}</p><p><span class="lang">EKİPMAN</span>${esc(c.equip.tr)}</p></div>
-   ${c.prec?`<div class="bi"><p><span class="lang">SAFETY PRECAUTIONS</span>${esc(c.prec.en)}</p><p><span class="lang">GÜVENLİK ÖNLEMLERİ</span>${esc(c.prec.tr)}</p></div>
-   <div class="bi"><p><span class="lang">TRAINING NEEDS</span>None identified.</p><p><span class="lang">EĞİTİM İHTİYACI</span>Belirlenmedi.</p></div>
-   ${c.attach?`<div class="bi"><p><span class="lang">ATTACHMENTS</span>${esc(c.attach.en)}</p><p><span class="lang">EKLER</span>${esc(c.attach.tr)}</p></div>`:""}`:""}`;
+   ${c.duties?`<h3 class="rh">Görev dağılımı</h3><div class="duties">${c.duties.map(d=>`<div class="rk">${esc(CREW[d.k].tr)}<small>${esc(CREW[d.k].en)}</small></div><div class="dt">${esc(d.en)}<span>${esc(d.tr)}</span></div>`).join("")}</div>`:""}
+   <h3 class="rh">Ekipman</h3>${recBi(c.equip.en,c.equip.tr)}
+   ${c.prec?`<h3 class="rh">Güvenlik önlemleri</h3>${recBi(c.prec.en,c.prec.tr)}<h3 class="rh">Eğitim ihtiyacı</h3>${recBi("None identified.","Belirlenmedi.")}${c.attach?`<h3 class="rh">Ekler</h3>${recBi(c.attach.en,c.attach.tr)}`:""}`:""}
+   <h3 class="rh">Değerlendirme</h3>${recBi(c.remarks.en,c.remarks.tr)}`;
 }
 
 function buildText(lang){
@@ -1089,7 +1186,7 @@ function buildText(lang){
   if(c.ship) out.push(`${L("Vessel","Gemi")}: ${c.ship}`);
   out.push(`${L("Date","Tarih")}: ${c.dateStr}   ${L("Time","Saat")}: ${c.time} LT (${c.dur} ${B?"min / dk":E?"min":"dk"})`);
   out.push(`${tab==="drill"?L("Drill","Talim"):L("Training","Eğitim")}: ${V(c.title)}`);
-  out.push(`${L("Reference","Referans")}: ${V(c.sub)}`);
+  out.push(`${L("Reference","Referans")}: ${V({en:c.sub.en.replace(/ · /g,", "),tr:c.sub.tr.replace(/ · /g,", ")})}`);
   if(c.pos) out.push(`${L("Position","Mevki")}: ${c.pos}`);
   if(c.wx) out.push(`${L("Weather","Hava")}: ${c.wx}`);
   if(c.cond) out.push(`${L("Conducted by","Yöneten")}: ${c.cond}`);
@@ -1217,7 +1314,7 @@ async function downloadWord(){
     const d=getDate(), iso=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
     const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`${FORM_NAME[kind]}_${iso}.docx`; document.body.appendChild(a); a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
-    const mk=markCurrentDone(); toast(`Word: ${FORM_LABEL[kind]}`+(mk?" · Yıllık planda ✓":""));
+    const mk=markCurrentDone(); toast(`Word indirildi: ${FORM_LABEL[kind]}`+(mk?". Planda işaretlendi.":""));
     if(!val("msn")||!val("voy")) setTimeout(()=>toast("İpucu: Gemi bilgilerinde sefer no ve isimleri doldur"),2200);
   }catch(e){toast("Word oluşturulamadı: "+e.message)}
 }
@@ -1227,12 +1324,25 @@ function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTim
 function copy(lang){
   const txt=buildText(lang);
   const fb=()=>{const f=$("fallback");f.hidden=false;f.value=txt;f.focus();f.select();toast("Metin seçildi, kopyala tuşuna bas");};
-  try{navigator.clipboard.writeText(txt).then(()=>{$("fallback").hidden=true;const mk=markCurrentDone();toast("Kopyalandı: "+(lang==="both"?"EN+TR":lang.toUpperCase())+(mk?" · Yıllık planda ✓":""))},fb)}catch(e){fb()}
+  try{navigator.clipboard.writeText(txt).then(()=>{$("fallback").hidden=true;const mk=markCurrentDone();toast((lang==="both"?"İki dilde":lang==="en"?"İngilizce":"Türkçe")+" kopyalandı"+(mk?". Planda işaretlendi.":""))},fb)}catch(e){fb()}
 }
 
-function selectTab(t){tab=t;[["drill","tabDrill","drillPanel"],["train","tabTrain","trainPanel"],["plan","tabPlan","planPanel"]].forEach(([k,b,p])=>{$(b).setAttribute("aria-selected",String(k===t));$(p).hidden=k!==t});
-  const rec=t!=="plan";$("record").hidden=!rec;$("extraWrap").hidden=!rec;document.querySelector(".copybar").hidden=!rec;if(!rec)$("fallback").hidden=true;render()}
-$("tabDrill").onclick=()=>selectTab("drill");$("tabTrain").onclick=()=>selectTab("train");$("tabPlan").onclick=()=>selectTab("plan");
+const TITLES={home:"Talim ve eğitim",drill:"Talim kaydı",train:"Eğitim kaydı",plan:"Plan",set:"Ayarlar"};
+let copyLang="both";
+function selectTab(t){tab=t;const rec=t==="drill"||t==="train";
+  $("homeView").hidden=t!=="home";$("recView").hidden=!rec;$("planPanel").hidden=t!=="plan";$("setView").hidden=t!=="set";
+  $("drillPanel").hidden=t!=="drill";$("trainPanel").hidden=t!=="train";
+  $("tabbar").hidden=rec;$("copybar").hidden=!rec;$("backBtn").hidden=!rec;$("logo").hidden=rec;
+  [["home","tabHome"],["plan","tabPlan"],["set","tabSet"]].forEach(([k,b])=>$(b).setAttribute("aria-selected",String(k===t||(rec&&k==="home"))));
+  $("barTitle").textContent=TITLES[t];if(!rec)$("fallback").hidden=true;
+  render();window.scrollTo(0,0)}
+$("tabHome").onclick=()=>selectTab("home");$("tabPlan").onclick=()=>selectTab("plan");$("tabSet").onclick=()=>selectTab("set");
+$("backBtn").onclick=()=>selectTab("home");
+$("homeBody").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)openRecord(b.dataset.go)});
+$("homeBody").addEventListener("change",e=>{if(e.target.id==="homeDate"){$("date").value=e.target.value;renderHome()}});
+$("langSeg").onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;copyLang=b.dataset.l;store.set("tp_lang",copyLang);$("langSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))};
+$("cpCopy").onclick=()=>copy(copyLang);
+addEventListener("scroll",()=>$("bar").classList.toggle("scrolled",scrollY>4),{passive:true});
 $("planBody").addEventListener("change",e=>{const c=e.target.closest("[data-pid]");if(!c)return;setDone(c.dataset.pid,c.checked);renderPlan()});
 $("planBody").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;openFromPlan(b.dataset.open,b.dataset.key,+b.dataset.m,+b.dataset.w)});
 $("monthChips").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;drillId=b.dataset.d;areaOverride="auto";render()};
@@ -1244,8 +1354,10 @@ SHIP_F.forEach(id=>$(id).addEventListener("input",()=>{store.set("tp_"+id,$(id).
 $("bkCopy").onclick=()=>{const t=backupCode();try{navigator.clipboard.writeText(t).then(()=>toast("Yedek kodu kopyalandı, not al veya kendine mesaj at"),()=>{$("bkIn").value=t;$("bkIn").select();toast("Kodu seçip kopyala")})}catch(e){$("bkIn").value=t;$("bkIn").select()}};
 $("bkLoad").onclick=()=>restoreCode($("bkIn").value);
 $("cpWord").onclick=downloadWord;
-$("cpBoth").onclick=()=>copy("both");$("cpEn").onclick=()=>copy("en");$("cpTr").onclick=()=>copy("tr");
-render();
+
+try{const l=store.get("tp_lang");if(l&&["both","en","tr"].includes(l)){copyLang=l;$("langSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.l===l)))}}catch(e){}
+if(!$("date").value){const t=new Date();$("date").value=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`}
+selectTab("home");
 </script>
 
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}</script>
