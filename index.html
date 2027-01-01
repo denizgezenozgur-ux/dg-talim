@@ -873,23 +873,27 @@ function renderPlan(){
   const d=getDate(), y=d.getFullYear(), cm=d.getMonth(), done=doneMap();
   let tot=0, ok=0, html="";
   for(let m=0;m<12;m++){
-    const sms=Object.entries(DRILLS).filter(([k,x])=>x.cat!=="isps"&&x.months.includes(m));
+    const sms=Object.entries(DRILLS).filter(([k,x])=>x.cat!=="isps"&&x.iv!=="W"&&x.months.includes(m));
+    const wkd=Object.entries(DRILLS).filter(([k,x])=>x.iv==="W"&&x.months.includes(m));
     const isp=Object.entries(DRILLS).filter(([k,x])=>x.cat==="isps"&&x.months.includes(m));
     const wks=weeksOfMonth(y,m);
-    const items=[...sms.map(([k,x])=>({id:planId(y,m,"d",k),k,x,t:"d"})),...isp.map(([k,x])=>({id:planId(y,m,"d",k),k,x,t:"i"})),...wks.map(o=>({id:planId(y,m,"t",o.w),w:o.w,mon:o.mon,t:"t"}))];
+    const wItems=[];wks.forEach(o=>wkd.forEach(([k,x])=>wItems.push({id:`${y}-W${pad(o.w)}-${k}`,k,x,w:o.w,mon:o.mon,t:"w"})));
+    const items=[...wItems,...sms.map(([k,x])=>({id:planId(y,m,"d",k),k,x,t:"d"})),...isp.map(([k,x])=>({id:planId(y,m,"d",k),k,x,t:"i"})),...wks.map(o=>({id:planId(y,m,"t",o.w),w:o.w,mon:o.mon,t:"t"}))];
     const n=items.filter(i=>done[i.id]).length; tot+=items.length; ok+=n;
     const li=i=>{const chk=!!done[i.id];
-      const lab=i.t==="t"?`<b>H${pad(i.w)}</b> · ${esc(TOPICS[(i.w-1)%26].t.tr)} <small>${fmtD(i.mon)}</small>`:`${esc(i.x.tr)} <small>${i.t==="i"?"ISPS":IV_TR[i.x.iv]}</small>`;
-      return `<li class="${chk?"ok":""}"><label class="pc"><input type="checkbox" data-pid="${i.id}" ${chk?"checked":""}></label><button class="pl" data-open="${i.t}" data-key="${i.t==="t"?i.w:i.k}" data-m="${m}">${lab}</button>${chk?`<span class="pd">✓ ${done[i.id].slice(8,10)}.${done[i.id].slice(5,7)}</span>`:""}</li>`};
+      const lab=i.t==="t"?`<b>H${pad(i.w)}</b> · ${esc(TOPICS[(i.w-1)%26].t.tr)} <small>${fmtD(i.mon)}</small>`:i.t==="w"?`<b>H${pad(i.w)}</b> · ${esc(i.x.tr)}${i.k==="fire"?` <small>Bölge ${(i.w-1)%4+1}: ${esc(FIRE_AREAS[(i.w-1)%4].n.tr)}</small>`:` <small>${fmtD(i.mon)}</small>`}`:`${esc(i.x.tr)} <small>${i.t==="i"?"ISPS":IV_TR[i.x.iv]}</small>`;
+      return `<li class="${chk?"ok":""}"><label class="pc"><input type="checkbox" data-pid="${i.id}" ${chk?"checked":""}></label><button class="pl" data-open="${i.t}" data-key="${i.t==="t"?i.w:i.k}" data-w="${i.w||""}" data-m="${m}">${lab}</button>${chk?`<span class="pd">✓ ${done[i.id].slice(8,10)}.${done[i.id].slice(5,7)}</span>`:""}</li>`};
     html+=`<details class="pm${m===cm?" cur":""}" ${m===cm?"open":""}><summary><span>${MONTHS_TR[m]} ${y}</span><span class="pn ${n===items.length?"full":m<cm&&n<items.length?"late":""}">${n}/${items.length}</span></summary>
-      <div class="pg"><div class="ph">Talimler · SMS</div><ul>${sms.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"d"})).join("")}</ul>
+      <div class="pg"><div class="ph">Haftalık talimler · Yangın ve Gemi Terk</div><ul>${wItems.map(li).join("")}</ul>
+      <div class="ph">Aylık ve dönemsel talimler · SMS</div><ul>${sms.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"d"})).join("")}</ul>
       <div class="ph">ISPS talimleri</div><ul>${isp.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"i"})).join("")}</ul>
       <div class="ph">Haftalık eğitimler</div><ul>${wks.map(o=>li({id:planId(y,m,"t",o.w),w:o.w,mon:o.mon,t:"t"})).join("")}</ul></div></details>`;
   }
   $("planBody").innerHTML=`<div class="psum">${y} yılı: <b>${ok}/${tot}</b> tamamlandı · Plan şirket takvimlerine göredir: SS-05-I-49/B talim takvimi, SS-05-I-21A eğitim takvimi ve yıllık ISPS talim programı. Bir kaydı kopyaladığında ilgili madde otomatik işaretlenir.</div>`+html;
 }
-function openFromPlan(t,key,m){
+function openFromPlan(t,key,m,w){
   const y=getDate().getFullYear();
+  if(t==="w"){const o=weeksOfMonth(y,m).find(o=>o.w===w);setDate(o.mon);drillId=key;areaOverride="auto";selectTab("drill");scrollTo({top:0,behavior:"smooth"});return}
   if(t==="t"){const w=+key; const d=weeksOfMonth(y,m).find(o=>o.w===w).mon; setDate(d); topicOverride="auto"; selectTab("train");}
   else{const cur=getDate(); if(cur.getMonth()!==m||cur.getFullYear()!==y) setDate(new Date(y,m,1)); drillId=key; areaOverride="auto"; selectTab("drill");}
   scrollTo({top:0,behavior:"smooth"});
@@ -898,17 +902,20 @@ function setDate(d){$("date").value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-$
 function markCurrentDone(){
   const d=getDate(), y=d.getFullYear(), m=d.getMonth();
   let id;
-  if(tab==="drill"){ if(!DRILLS[drillId].months.includes(m)) return false; id=planId(y,m,"d",drillId); }
+  if(tab==="drill"){ if(!DRILLS[drillId].months.includes(m)) return false;
+    if(DRILLS[drillId].iv==="W"){const w=isoWeek(d),o=[...weeksOfMonth(y,m),...weeksOfMonth(m?y:y-1,m?m-1:11),...weeksOfMonth(m<11?y:y+1,m<11?m+1:0)].find(o=>o.w===w);
+      const wm=o?o.mon:d;const th=new Date(wm);th.setDate(th.getDate()+3);id=`${th.getFullYear()}-W${pad(w)}-${drillId}`;}
+    else id=planId(y,m,"d",drillId); }
   else { const w=isoWeek(d); if(!weeksOfMonth(y,m).some(o=>o.w===w)) return false; if(topicOverride!=="auto"&&+topicOverride!==(w-1)%26) return false; id=planId(y,m,"t",w); }
   const was=!!doneMap()[id]; if(!was) setDone(id,true); return !was;
 }
 
-const IV_TR={1:"AYLIK",2:"2 AYLIK",3:"3 AYLIK",6:"6 AYLIK"};
+const IV_TR={W:"HAFTALIK",1:"AYLIK",2:"2 AYLIK",3:"3 AYLIK",6:"6 AYLIK"};
 /* Company schedule 2027: SS-05-I-49/B (SMS drills) and Annual ISPS Drills Programme */
 const Q1=[0,3,6,9],Q2=[1,4,7,10],Q3=[2,5,8,11];
 const DRILLS={
- abandon:{en:"Abandon Ship Drill",tr:"Gemi Terk Talimi",months:ALL,iv:1,ref:"SOLAS III/19.3.2",xm:[2,5,8,11],build:buildAbandon},
- fire:{en:"Fire Drill",tr:"Yangın Talimi",months:ALL,iv:1,ref:"SOLAS III/19.3.2",build:buildFire},
+ abandon:{en:"Abandon Ship Drill",tr:"Gemi Terk Talimi",months:ALL,iv:"W",ref:"SOLAS III/19.3.2",xm:[2,5,8,11],build:buildAbandon},
+ fire:{en:"Fire Drill",tr:"Yangın Talimi",months:ALL,iv:"W",ref:"SOLAS III/19.3.2",build:buildFire},
  enclosed:{en:"Enclosed Space Entry and Rescue Response Drill",tr:"Kapalı Mahalle Giriş ve Kapalı Mahalden Adam Kurtarma Talimi",months:[1,3,5,7,9,11],iv:2,ref:"SOLAS III/19.3.3",build:buildEnc},
  steering:{en:"Emergency Steering Gear Drill",tr:"Acil Durum Dümen Talimi",months:Q3,iv:3,ref:"SOLAS V/26.4",build:buildSteering},
  mob:{en:"M.O.B. (Man Overboard) and Recovery of Persons from Water",tr:"Denize Adam Düştü ve Yaralı Kurtarma Talimi",months:Q2,iv:3,ref:"SOLAS III/17-1",build:buildMob},
@@ -1024,7 +1031,7 @@ function render(){
   if(tab==="drill"){
     $("monthLabel").textContent=`${MONTHS_TR[mo]} ayının talimleri`;
     const due=Object.entries(DRILLS).filter(([k,x])=>x.months.includes(mo));
-    $("monthChips").innerHTML=due.map(([k,x])=>{const isXm=x.xm&&x.xm.includes(mo);return `<button class="chip" data-d="${k}" aria-pressed="${k===drillId}">${x.tr}<span class="fq">${x.cat==="isps"?"ISPS":IV_TR[x.iv]}</span></button>`}).join("");
+    $("monthChips").innerHTML=due.map(([k,x])=>{const isXm=x.xm&&x.xm.includes(mo);return `<button class="chip" data-d="${k}" aria-pressed="${k===drillId}">${x.tr}<span class="fq">${x.cat==="isps"?"ISPS":IV_TR[x.iv]+(isXm?"/XM":"")}</span></button>`}).join("");
     $("drillSel").value=drillId;
     const D=DRILLS[drillId];
     const scheduled=D.months.includes(mo);
@@ -1227,7 +1234,7 @@ function selectTab(t){tab=t;[["drill","tabDrill","drillPanel"],["train","tabTrai
   const rec=t!=="plan";$("record").hidden=!rec;$("extraWrap").hidden=!rec;document.querySelector(".copybar").hidden=!rec;if(!rec)$("fallback").hidden=true;render()}
 $("tabDrill").onclick=()=>selectTab("drill");$("tabTrain").onclick=()=>selectTab("train");$("tabPlan").onclick=()=>selectTab("plan");
 $("planBody").addEventListener("change",e=>{const c=e.target.closest("[data-pid]");if(!c)return;setDone(c.dataset.pid,c.checked);renderPlan()});
-$("planBody").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;openFromPlan(b.dataset.open,b.dataset.key,+b.dataset.m)});
+$("planBody").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;openFromPlan(b.dataset.open,b.dataset.key,+b.dataset.m,+b.dataset.w)});
 $("monthChips").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;drillId=b.dataset.d;areaOverride="auto";render()};
 $("drillSel").onchange=e=>{drillId=e.target.value;areaOverride="auto";render()};
 $("drillOpts").onchange=e=>{if(e.target.id==="areaSel")areaOverride=e.target.value;if(e.target.id==="xmChk")xm=e.target.checked;render()};
