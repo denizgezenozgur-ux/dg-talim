@@ -95,7 +95,7 @@ details[open] summary{margin-bottom:12px}
 .tl .en{font-weight:500}
 .tl .tr{color:var(--muted);font-size:14px;margin-top:3px}
 .copybar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
-.copybar .in{max-width:780px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.copybar .in{max-width:780px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;gap:8px}
 .copybar button{font-family:var(--f-display);font-size:17px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border:0;border-radius:6px;padding:11px 8px;cursor:pointer;background:var(--bg);color:var(--ink)}
 .copybar button.main{background:var(--orange);color:var(--bg)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ok);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:6}
@@ -143,7 +143,15 @@ details[open] summary{margin-bottom:12px}
         <label>Yöneten (rütbe / ad)<input id="cond" placeholder="C/O ..."></label>
         <label>Mevki<input id="pos" placeholder="40°58'N 028°50'E / Limanda"></label>
         <label>Hava / Deniz<input id="wx" placeholder="NW 4, deniz 3, açık"></label>
+        <label>Sefer no<input id="voy" placeholder="01/27"></label>
+        <label>Katılımcı sayısı<input id="npart" inputmode="numeric" placeholder="8"></label>
+        <label>Kaptan adı<input id="msn" placeholder="Ad Soyad"></label>
+        <label>2. Kaptan (C/O) adı<input id="con" placeholder="Ad Soyad"></label>
+        <label>Başmühendis adı<input id="cen" placeholder="Ad Soyad"></label>
+        <label>Görev nedeniyle katılamayan<input id="absduty" placeholder="NIL"></label>
       </div>
+      <label>Personel listesi (eğitim formu için; her satır: RÜTBE ; AD SOYAD)<textarea id="crewlist" rows="8" placeholder="MASTER ; AD SOYAD&#10;CHF OFF ; AD SOYAD&#10;2ND OFF ; AD SOYAD&#10;CHF ENG ; AD SOYAD&#10;OS ; AD SOYAD&#10;OS ; AD SOYAD&#10;OILER ; AD SOYAD&#10;COOK ; AD SOYAD"></textarea></label>
+      <p class="note">Bu bilgiler yalnızca bu cihazda saklanır ve şirket formlarının (Word) imza ve personel alanlarına yazılır.</p>
       <div class="bk"><button type="button" id="bkCopy">Bilgileri yedekle (kodu kopyala)</button><label>Yedek kodu yapıştır<input id="bkIn" placeholder="Yedek kodunu buraya yapıştır"></label><button type="button" id="bkLoad">Geri yükle</button></div>
       <p class="crewline">Personel (8): Master, C/O, 2/O, C/E, Oiler, AB-1, AB-2, Cook. Senaryolar ve görevler yalnızca bu kişilerle yazılır.</p>
     </details>
@@ -174,9 +182,11 @@ details[open] summary{margin-bottom:12px}
   <button class="main" id="cpBoth">Kopyala EN+TR</button>
   <button id="cpEn">EN</button>
   <button id="cpTr">TR</button>
+  <button id="cpWord">Word</button>
 </div></div>
 <div class="toast" id="toast" hidden>Kopyalandı</div>
 
+<script src="jszip.min.js"></script>
 <script>
 const T=(en,tr)=>({en,tr});
 const S=(w,en,tr)=>({w,en,tr});
@@ -851,6 +861,7 @@ const PREC_ISPS=T("Drill announced as a drill; PFSO/terminal informed in advance
 const ATTACH={enclosed:T("Enclosed space entry permit and risk assessment.","Kapalı mahal giriş izni ve risk değerlendirmesi."),rescue:T("Risk assessment for boat launching.","Bot indirme risk değerlendirmesi."),abandon:T("Risk assessment for boat launching (if lowered).","Bot indirme risk değerlendirmesi (indirildiyse)."),mob:T("Risk assessment for boat launching (if lowered).","Bot indirme risk değerlendirmesi (indirildiyse).")};
 
 /* ---------------- YEARLY PLAN ---------------- */
+const SHIP_F=["ship","cond","pos","wx","voy","msn","con","cen","npart","absduty","crewlist"];
 const DONE_KEY="tp_done";
 function doneMap(){try{return JSON.parse(store.get(DONE_KEY)||"{}")}catch(e){return {}}}
 function setDone(id,v){const m=doneMap();if(v)m[id]=new Date().toISOString().slice(0,10);else delete m[id];store.set(DONE_KEY,JSON.stringify(m))}
@@ -985,14 +996,14 @@ function timed(steps,start,end){
 /* ---------------- STATE / UI ---------------- */
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let tab="drill", drillId="fire", areaOverride="auto", xm=false, topicOverride="auto";
+let curK=0, tab="drill", drillId="fire", areaOverride="auto", xm=false, topicOverride="auto";
 
 const today=new Date(); $("date").value=today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
-["ship","cond","pos","wx"].forEach(k=>{const v=store.get("tp_"+k); if(v) $(k).value=v;});
+SHIP_F.forEach(k=>{const v=store.get("tp_"+k); if(v) $(k).value=v;});
 if(/github\.io$/.test(location.hostname)){$("moved").hidden=false;$("shipDetails").open=true}else $("shipDetails").open=!store.get("tp_ship");
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-function backupCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(Object.fromEntries(["ship","cond","pos","wx"].map(k=>[k,$(k).value]))))))}
-function restoreCode(code){try{const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));["ship","cond","pos","wx"].forEach(k=>{if(o[k]!=null){$(k).value=o[k];store.set("tp_"+k,o[k]);}});render();toast("Bilgiler geri yüklendi");}catch(e){toast("Kod okunamadı, tamamını yapıştır")}}
+function backupCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(Object.fromEntries(SHIP_F.map(k=>[k,$(k).value]))))))}
+function restoreCode(code){try{const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));SHIP_F.forEach(k=>{if(o[k]!=null){$(k).value=o[k];store.set("tp_"+k,o[k]);}});render();toast("Bilgiler geri yüklendi");}catch(e){toast("Kod okunamadı, tamamını yapıştır")}}
 
 $("drillSel").innerHTML=[["Talimler · SMS",x=>x.cat!=="isps"],["ISPS talimleri",x=>x.cat==="isps"]].map(([g,f])=>`<optgroup label="${g}">`+Object.entries(DRILLS).filter(([k,d])=>f(d)).map(([k,d])=>`<option value="${k}">${d.tr} · ${d.en}</option>`).join("")+"</optgroup>").join("");
 $("topicSel").innerHTML=`<option value="auto">Otomatik (haftaya göre)</option>`+TOPICS.map((t,i)=>`<option value="${i}">${i+1}. ${t.t.tr}</option>`).join("");
@@ -1017,7 +1028,7 @@ function render(){
     $("drillSel").value=drillId;
     const D=DRILLS[drillId];
     const scheduled=D.months.includes(mo);
-    const k=scheduled?D.months.indexOf(mo):mo;
+    const k=scheduled?D.months.indexOf(mo):mo; curK=k;
     const autoArea=(wk-1)%4, area=areaOverride==="auto"?autoArea:+areaOverride;
     const isXmMonth=!!(D.xm&&D.xm.includes(mo));
     let opts="";
@@ -1041,7 +1052,7 @@ function render(){
   const remarks=tab==="drill"
     ?T("Drill carried out satisfactorily. All crew participated and performed their duties as per muster list.","Talim başarıyla icra edildi. Tüm personel katıldı ve görev çizelgesine göre görevlerini yerine getirdi.")
     :T("Training completed. All participants attended and signed the attendance sheet.","Eğitim tamamlandı. Tüm katılımcılar hazır bulundu ve katılım listesini imzaladı.");
-  current={kind,title,duties:r.duties||null,sub:r.sub,prec:r.prec||null,attach:r.attach||null,scen:r.scen,steps,equip:r.equip,remarks,dateStr,
+  current={kind,title,k:tab==="drill"?curK:0,xm:tab==="drill"&&drillId==="abandon"&&xm,week:wk,duties:r.duties||null,sub:r.sub,prec:r.prec||null,attach:r.attach||null,scen:r.scen,steps,equip:r.equip,remarks,dateStr,
     time:`${fmt(start)}–${fmt(end)}`,dur,ship:$("ship").value.trim(),cond:$("cond").value.trim(),pos:$("pos").value.trim(),wx:$("wx").value.trim(),extra:$("extra").value.trim()};
   $("shipEyebrow").textContent=(current.ship?current.ship+" · ":"")+"ISM · SOLAS III/19";
 
@@ -1115,6 +1126,95 @@ function buildText(lang){
   return out.join("\n");
 }
 
+/* ---------------- COMPANY FORMS (Word) ---------------- */
+const FORM_MAP={fire:"fire",abandon:"abandon",steering:"steering",oil:"oil",enclosed:"enclosed",mob:"mob"};
+const FORM_NAME={fire:"Fire_Drill",abandon:"Abandon_Ship_Drill",steering:"Emergency_Steering_Drill",oil:"Oil_Pollution_Drill",enclosed:"Enclosed_Space_Drill",mob:"MOB_Drill",generic:"Drill_Record",training:"Training_Record"};
+const FORM_LABEL={fire:"SS-05-I-46/2 Yangın",abandon:"SS-05-I-46/1 Filika ve Gemi Terk",steering:"SS-05-I-46/3 Acil Dümen",oil:"SS-05-I-46/4 Yağ Kirliliği",enclosed:"SS-05-I-46/6 Kapalı Mahal",mob:"SS-05-I-46/5 Denize Adam Düştü",generic:"SS-05-I-46/8 Talim Kaydı",training:"SS-05-I-21 Eğitim Kayıtları"};
+const xesc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const ix=(k,n)=>((k%n)+n)%n;
+const val=id=>($(id)&&$(id).value.trim())||"";
+function crewList(){return val("crewlist").split("\n").map(l=>l.split(/[;|\t]/).map(x=>x.trim())).filter(a=>a[0]).map(a=>({rank:a[0].toUpperCase(),name:(a[1]||"").toUpperCase()}))}
+function formKind(){return tab==="train"?"training":(FORM_MAP[drillId]||"generic")}
+function bodyText(){const t=buildText("both").split("\n");const i=t.findIndex(l=>/^SCENARIO/.test(l));return t.slice(i<0?0:i).join("\n")}
+const minBetween=(a,b)=>{let d=toMin(b)-toMin(a);if(d<0)d+=1440;return d};
+function box(on){return on?"☒":"☐"}
+function formValues(kind){
+  const c=current, st=c.steps, t0=st[0]?st[0].time:c.time.split("–")[0], tEnd=c.time.split("–")[1];
+  const V={SHIP:c.ship||"",SHIPN:c.ship||"",VOY:val("voy"),DATE:c.dateStr,TIME:c.time+" LT",POS:c.pos||"-",
+    MS_N:val("msn").toUpperCase(),CO_N:val("con").toUpperCase(),CE_N:val("cen").toUpperCase(),
+    NPART:val("npart")||"8",ABS_DUTY:val("absduty")||"NIL",ABS_OTHER:"NIL",
+    C_GOOD:"GOOD",C_SAT:"CHECKED SATISFACTORY",C_YES:"YES",C_READY:"READY",G_YES:"YES",G_NA:"NA",
+    EQUIP:c.equip?c.equip.en:"",BODY:bodyText()};
+  if(kind==="fire"){
+    V.F_LOC=c.scen.en; V.F_TIME="3 MIN";
+    const ps=st.find(s=>/fire pump/i.test(s.en)); V.P_ON=ps?ps.time:t0; V.P_OFF=st.length?st[st.length-1].time:tEnd;
+  }
+  if(kind==="abandon"){
+    V.A_BOATS=c.xm?"LIFEBOAT (LOWERED TO WATER), LIFERAFTS PORT & STBD":"LIFEBOAT, LIFERAFTS PORT & STBD";
+    V.A_TIME="2 MIN"; V.A_LOW=c.xm?"✓":""; V.A_SIM=c.xm?"":"✓";
+  }
+  if(kind==="steering"){V.S_T="1 MIN"}
+  if(kind==="oil"){
+    const ty=["TO","OT","BH","OT","TO","OT"][ix(c.k,OIL_SC.length)];
+    V.O_BH=ty==="BH"?"X":""; V.O_TO=ty==="TO"?"X":""; V.O_OT=ty==="OT"?"X":"";
+    V.O_SUM=`Master and Chief Engineer informed. ${c.scen.en} Operation stopped and the source isolated; SOPEP team mustered, spill contained on deck and cleaned up; no oil went overboard. Reports simulated as per SOPEP.`;
+  }
+  if(kind==="enclosed"){
+    const i=ix(c.k,ENC_SC.length), e=ENC_SC[i];
+    V.E_SPACE=`${e.sp.en} – ${e.h.en}`;
+    const ty=["B","O","B","O","K","O"][i];
+    V.E_TYPE=`${box(ty==="B")} Ballast Tanks      ${box(ty==="K")} Bunker Tanks      ${box(ty==="C")} Cofferdams      ${box(ty==="O")} Other${ty==="O"?": "+e.sp.en:""}`;
+    const inf=["O2","GAS","INJ","INJ","GAS","GAS"][i];
+    V.E_INF=`${box(inf==="INJ")} Injured      ${box(inf==="O2")} Suffocating due to lack of oxygen      ${box(inf==="GAS")} Suffocating due to gas poisoning`;
+  }
+  if(kind==="mob"){
+    const m=MOB_SC[ix(c.k,MOB_SC.length)], boat=m.rec==="boat";
+    const turn={W:"WILLIAMSON TURN",A:"ANDERSON TURN",S:"SCHARNOW TURN",N:"- (SHIP AT ANCHOR, NO MANOEUVRE)"}[m.turn]||"-";
+    Object.assign(V,{M1:"YES – SIMULATED",M2:"YES – VHF CH 16 (SIMULATED)",M3:"YES – SIMULATED",M4:turn,M5:"YES",
+      M6:"SIMULATED – HELICOPTER NOT REQUIRED",M7:boat?"YES – RESCUE BOAT LAUNCHED":"NO – SEA STATE UNSAFE, RECOVERY FROM SHIP'S SIDE",
+      M8:"YES",M9:"CASUALTY TREATED ON BOARD – TRANSFER NOT NECESSARY",M10:"YES",M11:"YES – SIMULATED",M12:"YES",
+      M13:"NOT NECESSARY",M14:"SIMULATED",M15:"YES",M16:"YES – READY",M17:c.wx||"-",M18:"YES",M19:"YES"});
+  }
+  if(kind==="generic"){
+    const s=c.time.split("–");
+    V.DTYPE=`${c.title.en} / ${c.title.tr}`;
+    V.INFORM=`Announced on PA and by general alarm at ${s[0]} LT / ${s[0]}'de anons ve genel alarm ile bildirildi`;
+    V.START=s[0]; V.END=s[1]; V.DUR=c.dur+" MIN"; V.ABSENT=val("absduty")||"NA";
+  }
+  if(kind==="training"){
+    const trainer=(c.cond.split(/\s+/)[0]||"C/O").toUpperCase().replace(/^C\/O$/,"CHF OFF");
+    const subj="Training on "+c.title.en;
+    const d=`${c.dateStr}\n${c.time}\nWK ${c.week}`;
+    const cl=crewList();
+    for(let r=1;r<=9;r++){const p=cl[r-1];
+      V[`T${r}N`]=p?p.name:""; V[`T${r}R`]=p?p.rank:""; V[`T${r}S`]=p?subj:""; V[`T${r}D`]=p?d:"";
+      V[`T${r}TR`]=p?trainer:""; V[`T${r}Q`]=p?"A":""; V[`T${r}E`]=p?"SUCCESSFUL":"";}
+  }
+  return V;
+}
+function fillXml(xml,V){
+  return xml.replace(/<w:t(?: [^>]*)?>\{\{([A-Z0-9_]+)\}\}<\/w:t>/g,(m,k)=>{
+    const v=xesc(V[k]!=null?V[k]:"").replace(/\t/g,'</w:t><w:tab/><w:t xml:space="preserve">').replace(/\n/g,'</w:t><w:br/><w:t xml:space="preserve">');
+    return `<w:t xml:space="preserve">${v}</w:t>`;}).replace(/\{\{([A-Z0-9_]+)\}\}/g,(m,k)=>xesc(V[k]!=null?V[k]:"").replace(/[\n\t]/g," "));
+}
+async function downloadWord(){
+  if(typeof JSZip==="undefined"){toast("Word modülü yüklenemedi");return}
+  const kind=formKind();
+  try{
+    const buf=await (await fetch("forms/"+kind+".docx")).arrayBuffer();
+    const zip=await JSZip.loadAsync(buf), V=formValues(kind);
+    for(const name of Object.keys(zip.files).filter(n=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(n))){
+      zip.file(name,fillXml(await zip.file(name).async("string"),V));
+    }
+    const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+    const d=getDate(), iso=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`${FORM_NAME[kind]}_${iso}.docx`; document.body.appendChild(a); a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+    const mk=markCurrentDone(); toast(`Word: ${FORM_LABEL[kind]}`+(mk?" · Yıllık planda ✓":""));
+    if(!val("msn")||!val("voy")) setTimeout(()=>toast("İpucu: Gemi bilgilerinde sefer no ve isimleri doldur"),2200);
+  }catch(e){toast("Word oluşturulamadı: "+e.message)}
+}
+
 let toastT;
 function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,1800)}
 function copy(lang){
@@ -1133,9 +1233,10 @@ $("drillSel").onchange=e=>{drillId=e.target.value;areaOverride="auto";render()};
 $("drillOpts").onchange=e=>{if(e.target.id==="areaSel")areaOverride=e.target.value;if(e.target.id==="xmChk")xm=e.target.checked;render()};
 $("topicSel").onchange=e=>{topicOverride=e.target.value;render()};
 ["date","start","end","extra"].forEach(id=>$(id).addEventListener("input",render));
-["ship","cond","pos","wx"].forEach(id=>$(id).addEventListener("input",()=>{store.set("tp_"+id,$(id).value);render()}));
+SHIP_F.forEach(id=>$(id).addEventListener("input",()=>{store.set("tp_"+id,$(id).value);render()}));
 $("bkCopy").onclick=()=>{const t=backupCode();try{navigator.clipboard.writeText(t).then(()=>toast("Yedek kodu kopyalandı, not al veya kendine mesaj at"),()=>{$("bkIn").value=t;$("bkIn").select();toast("Kodu seçip kopyala")})}catch(e){$("bkIn").value=t;$("bkIn").select()}};
 $("bkLoad").onclick=()=>restoreCode($("bkIn").value);
+$("cpWord").onclick=downloadWord;
 $("cpBoth").onclick=()=>copy("both");$("cpEn").onclick=()=>copy("en");$("cpTr").onclick=()=>copy("tr");
 render();
 </script>
