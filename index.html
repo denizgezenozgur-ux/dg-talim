@@ -59,9 +59,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .gh{margin:22px 16px 6px;font-size:15px;font-weight:600;color:var(--ink)}
 .gh span{font-weight:400;color:var(--muted)}
 .list{margin:0 12px;background:var(--surface);border-radius:12px;overflow:hidden}
-.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;background:none;text-align:left;cursor:pointer;position:relative}
+.row{display:flex;align-items:stretch;position:relative}
+.stb{flex:none;width:52px;min-height:56px;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer}
+.rowm{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px 10px 0;border:0;background:none;text-align:left;cursor:pointer}
+.rowm:active,.stb:active{background:#EEF1F4}
+.donebar{display:flex;align-items:center;gap:10px;margin-top:10px;padding:6px 0 0;border-top:1px solid var(--line);min-height:52px}
+.donebar .dtx{flex:1;font-size:15px}
+.donebar button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#FAFBFC;font-size:15px;color:var(--brand);cursor:pointer}
 .row+.row::before{content:"";position:absolute;left:50px;right:0;top:0;height:1px;background:var(--line)}
-.row:active{background:#EEF1F4}
 .st{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #AEB6BF;display:grid;place-items:center}
 .st.done{background:var(--ok);border-color:var(--ok)}
 .st.done::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
@@ -175,6 +180,7 @@ details.more[open]{padding-bottom:14px}
         <label class="f">Bitiş<input type="time" id="end" value="10:45"></label>
       </div>
       <p class="note" id="weekInfo"></p>
+      <div class="donebar" id="doneBar" hidden></div>
       <div id="drillPanel">
         <div id="monthLabel" hidden></div><div class="chips" id="monthChips" hidden></div>
         <label class="f">Talim<select id="drillSel"></select></label>
@@ -973,7 +979,7 @@ function idWeekTrain(d){const o=weekInfoOf(d);return `${o.y}-W${pad(o.w)}`}
 function idMonth(d,k){return `${d.getFullYear()}-${mm(d.getMonth())}-${k}`}
 function doneTxt(v){return `Yapıldı, ${+v.slice(8,10)} ${MON_S[+v.slice(5,7)-1]}`}
 function rangeTxt(o){const a=o.mon,b=o.sun;return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MONTHS_TR[b.getMonth()]} ${b.getFullYear()}`:`${a.getDate()} ${MONTHS_TR[a.getMonth()]} – ${b.getDate()} ${MONTHS_TR[b.getMonth()]} ${b.getFullYear()}`}
-function hrow(go,st,title,sub,late){return `<button class="row" type="button" data-go="${go}"><span class="st${st?" done":late?" late":""}" aria-label="${st?"Yapıldı":"Bekliyor"}"></span><span class="rt"><b>${esc(title)}</b>${sub?`<small class="${late&&!st?"late":""}">${esc(sub)}</small>`:""}</span>${CHEV}</button>`}
+function hrow(go,st,title,sub,late,id){return `<div class="row">${id?`<button class="stb" type="button" data-tog="${id}" aria-label="${st?"Yapıldı işaretini kaldır":"Yapıldı olarak işaretle"}"><span class="st${st?" done":late?" late":""}"></span></button>`:`<span class="stb"></span>`}<button class="rowm" type="button" data-go="${go}"><span class="rt"><b>${esc(title)}</b>${sub?`<small class="${late&&!st?"late":""}">${esc(sub)}</small>`:""}</span>${CHEV}</button></div>`}
 function renderHome(){
   const d=getDate(), o=weekInfoOf(d), mo=d.getMonth(), done=doneMap(), z=(o.w-1)%4;
   const zn=[["Ambar","Ambarlar"],["Yaşam","Yaşam mahalli"],["Makine","Makine dairesi"],["Güverte","Güverte"]];
@@ -989,12 +995,12 @@ function renderHome(){
     <div class="gh">Bu hafta yapılacaklar</div><div class="list">`;
   wk.forEach(([k,x])=>{const id=idWeekDrill(d,k),v=done[id];
     const sub=v?doneTxt(v):k==="fire"?zn[z][1]:(x.xm&&x.xm.includes(mo)?"Bu ay filikalar suya indirilecek":"");
-    h+=hrow("d:"+k,!!v,x.tr,sub)});
-  {const v=done[tId];h+=hrow("t",!!v,TOPICS[tIdx].t.tr,v?doneTxt(v):"Haftalık eğitim")}
+    h+=hrow("d:"+k,!!v,x.tr,sub,false,id)});
+  {const v=done[tId];h+=hrow("t",!!v,TOPICS[tIdx].t.tr,v?doneTxt(v):"Haftalık eğitim",false,tId)}
   h+=`</div><div class="gh">${MONTHS_TR[mo]} ayında</div><div class="list">`;
-  sms.forEach(([k,x])=>{const v=done[idMonth(d,k)];h+=hrow("d:"+k,!!v,x.tr,v?doneTxt(v):pastMonth?"Yapılmadı":IV_TXT[x.iv],pastMonth)});
+  sms.forEach(([k,x])=>{const v=done[idMonth(d,k)];h+=hrow("d:"+k,!!v,x.tr,v?doneTxt(v):pastMonth?"Yapılmadı":IV_TXT[x.iv],pastMonth,idMonth(d,k))});
   h+=`</div><div class="gh">ISPS talimleri <span>${MONTHS_TR[mo]}</span></div><div class="list">`;
-  isp.forEach(([k,x])=>{const v=done[idMonth(d,k)];h+=hrow("d:"+k,!!v,x.tr,v?doneTxt(v):pastMonth?"Yapılmadı":"",pastMonth)});
+  isp.forEach(([k,x])=>{const v=done[idMonth(d,k)];h+=hrow("d:"+k,!!v,x.tr,v?doneTxt(v):pastMonth?"Yapılmadı":"",pastMonth,idMonth(d,k))});
   h+=`</div><div class="gh">Diğer</div><div class="list">${hrow("any","", "Plan dışı bir talim","Listeden istediğin talimi seç")}${hrow("anyt","","Başka bir eğitim konusu","26 konudan birini seç")}</div>`;
   $("homeBody").innerHTML=h;
 }
@@ -1004,12 +1010,16 @@ function openRecord(go){
   if(go==="any"){selectTab("drill");setTimeout(()=>$("drillSel").focus(),50);return}
   drillId=go.slice(2);areaOverride="auto";selectTab("drill");
 }
-function markCurrentDone(){
-  const d=getDate(), m=d.getMonth(); let id;
-  if(tab==="drill"){const D=DRILLS[drillId]; if(!D.months.includes(m)) return false; id=D.iv==="W"?idWeekDrill(d,drillId):idMonth(d,drillId)}
-  else { const w=isoWeek(d); if(topicOverride!=="auto"&&+topicOverride!==(w-1)%26) return false; id=idWeekTrain(d) }
-  const was=!!doneMap()[id]; if(!was) setDone(id,true); return !was;
+function currentPlanId(){
+  const d=getDate(), m=d.getMonth();
+  if(tab==="drill"){const D=DRILLS[drillId]; if(!D.months.includes(m)) return null; return D.iv==="W"?idWeekDrill(d,drillId):idMonth(d,drillId)}
+  if(tab==="train"){const w=isoWeek(d); if(topicOverride!=="auto"&&+topicOverride!==(w-1)%26) return null; return idWeekTrain(d)}
+  return null;
 }
+function markCurrentDone(){const id=currentPlanId(); if(!id) return false; const was=!!doneMap()[id]; if(!was) setDone(id,true); renderDoneBar(); return !was}
+function renderDoneBar(){const el=$("doneBar"),id=currentPlanId();if(!id){el.hidden=true;return}
+  const v=doneMap()[id];el.hidden=false;
+  el.innerHTML=v?`<span class="st done"></span><span class="dtx">${doneTxt(v)}</span><button type="button">İşareti kaldır</button>`:`<span class="st"></span><span class="dtx">Henüz yapılmadı</span><button type="button">Yapıldı olarak işaretle</button>`}
 
 const IV_TR={W:"HAFTALIK",1:"AYLIK",2:"2 AYLIK",3:"3 AYLIK",6:"6 AYLIK"};
 /* Company schedule 2027: SS-05-I-49/B (SMS drills) and Annual ISPS Drills Programme */
@@ -1167,6 +1177,7 @@ function render(){
   $("shipEyebrow").textContent=current.ship||"";
 
   const c=current;
+  setTimeout(renderDoneBar,0);
   const recBi=(a,b)=>`<div class="bi"><p>${esc(a)}</p><p>${esc(b)}</p></div>`;
   $("record").innerHTML=`
    <h2 class="rtitle">${esc(c.title.tr)}<span>${esc(c.title.en)}</span></h2>
@@ -1241,60 +1252,61 @@ const ix=(k,n)=>((k%n)+n)%n;
 const val=id=>($(id)&&$(id).value.trim())||"";
 function crewList(){return val("crewlist").split("\n").map(l=>l.split(/[;|\t]/).map(x=>x.trim())).filter(a=>a[0]).map(a=>({rank:a[0].toUpperCase(),name:(a[1]||"").toUpperCase()}))}
 function formKind(){return tab==="train"?"training":(FORM_MAP[drillId]||"generic")}
-function bodyText(){const t=buildText("both").split("\n");const i=t.findIndex(l=>/^SCENARIO/.test(l));return t.slice(i<0?0:i).join("\n")}
-const minBetween=(a,b)=>{let d=toMin(b)-toMin(a);if(d<0)d+=1440;return d};
-function box(on){return on?"☒":"☐"}
-function formValues(kind){
+function bodyText(lang){const t=buildText(lang).split("\n");const i=t.findIndex(l=>/^(SCENARIO|SENARYO)/.test(l));return t.slice(i<0?0:i).join("\n")}
+function formValues(kind,lang){
+  const E=lang!=="tr", X=(en,tr)=>E?en:tr, P=o=>o?(E?o.en:o.tr):"";
   const c=current, st=c.steps, t0=st[0]?st[0].time:c.time.split("–")[0], tEnd=c.time.split("–")[1];
-  const V={SHIP:c.ship||"",SHIPN:c.ship||"",VOY:val("voy"),DATE:c.dateStr,TIME:c.time+" LT",POS:c.pos||"-",
-    MS_N:val("msn").toUpperCase(),CO_N:val("con").toUpperCase(),CE_N:val("cen").toUpperCase(),
-    NPART:val("npart")||"8",ABS_DUTY:val("absduty")||"NIL",ABS_OTHER:"NIL",
-    C_GOOD:"GOOD",C_SAT:"CHECKED SATISFACTORY",C_YES:"YES",C_READY:"READY",G_YES:"YES",G_NA:"NA",
-    EQUIP:c.equip?c.equip.en:"",BODY:bodyText()};
+  const V={SHIP:c.ship||"",SHIPN:c.ship||"",VOY:val("voy"),DATE:c.dateStr,TIME:c.time+X(" LT"," (YS)"),POS:c.pos||"-",
+    MS_N:val("msn").toLocaleUpperCase("tr"),CO_N:val("con").toLocaleUpperCase("tr"),CE_N:val("cen").toLocaleUpperCase("tr"),
+    NPART:val("npart")||"8",ABS_DUTY:val("absduty")||X("NIL","YOK"),ABS_OTHER:X("NIL","YOK"),
+    C_GOOD:X("GOOD","İYİ"),C_SAT:X("CHECKED SATISFACTORY","KONTROL EDİLDİ, UYGUN"),C_YES:X("YES","EVET"),C_READY:X("READY","HAZIR"),G_YES:X("YES","EVET"),G_NA:X("NA","UYGULANMAZ"),
+    EQUIP:P(c.equip),BODY:bodyText(E?"en":"tr")};
   if(kind==="fire"){
-    V.F_LOC=c.scen.en; V.F_TIME="3 MIN";
-    const ps=st.find(s=>/fire pump/i.test(s.en)); V.P_ON=ps?ps.time:t0; V.P_OFF=st.length?st[st.length-1].time:tEnd;
+    V.F_LOC=P(c.scen); V.F_TIME=X("3 MIN","3 DK");
+    const i=st.findIndex(s=>/fire pump/i.test(s.en)); V.P_ON=i>=0?st[i].time:t0; V.P_OFF=st.length?st[st.length-1].time:tEnd;
   }
   if(kind==="abandon"){
-    V.A_BOATS=c.xm?"LIFEBOAT (LOWERED TO WATER), LIFERAFTS PORT & STBD":"LIFEBOAT, LIFERAFTS PORT & STBD";
-    V.A_TIME="2 MIN"; V.A_LOW=c.xm?"✓":""; V.A_SIM=c.xm?"":"✓";
+    V.A_BOATS=c.xm?X("LIFEBOAT (LOWERED TO WATER), LIFERAFTS PORT & STBD","FİLİKA (SUYA İNDİRİLDİ), İSKELE VE SANCAK CAN SALLARI"):X("LIFEBOAT, LIFERAFTS PORT & STBD","FİLİKA, İSKELE VE SANCAK CAN SALLARI");
+    V.A_TIME=X("2 MIN","2 DK"); V.A_LOW=c.xm?"✓":""; V.A_SIM=c.xm?"":"✓";
   }
-  if(kind==="steering"){V.S_T="1 MIN"}
+  if(kind==="steering"){V.S_T=X("1 MIN","1 DK")}
   if(kind==="oil"){
     const ty=["TO","OT","BH","OT","TO","OT"][ix(c.k,OIL_SC.length)];
     V.O_BH=ty==="BH"?"X":""; V.O_TO=ty==="TO"?"X":""; V.O_OT=ty==="OT"?"X":"";
-    V.O_SUM=`Master and Chief Engineer informed. ${c.scen.en} Operation stopped and the source isolated; SOPEP team mustered, spill contained on deck and cleaned up; no oil went overboard. Reports simulated as per SOPEP.`;
+    V.O_SUM=X(`Master and Chief Engineer informed. ${c.scen.en} Operation stopped and the source isolated; SOPEP team mustered, spill contained on deck and cleaned up; no oil went overboard. Reports simulated as per SOPEP.`,
+      `Kaptan ve Başmühendis bilgilendirildi. ${c.scen.tr} Operasyon durduruldu ve kaynak izole edildi; SOPEP ekibi toplandı, sızıntı güvertede tutuldu ve temizlendi; denize yağ gitmedi. Bildirimler SOPEP'e göre canlandırıldı.`);
   }
   if(kind==="enclosed"){
     const i=ix(c.k,ENC_SC.length), e=ENC_SC[i];
-    V.E_SPACE=`${e.sp.en} – ${e.h.en}`;
+    V.E_SPACE=`${P(e.sp)} – ${P(e.h)}`;
     const ty=["B","O","B","O","K","O"][i];
-    V.E_TYPE=`${box(ty==="B")} Ballast Tanks      ${box(ty==="K")} Bunker Tanks      ${box(ty==="C")} Cofferdams      ${box(ty==="O")} Other${ty==="O"?": "+e.sp.en:""}`;
+    V.E_TYPE=`${box(ty==="B")} ${X("Ballast Tanks","Balast tankları")}      ${box(ty==="K")} ${X("Bunker Tanks","Yakıt tankları")}      ${box(ty==="C")} ${X("Cofferdams","Koferdamlar")}      ${box(ty==="O")} ${X("Other","Diğer")}${ty==="O"?": "+P(e.sp):""}`;
     const inf=["O2","GAS","INJ","INJ","GAS","GAS"][i];
-    V.E_INF=`${box(inf==="INJ")} Injured      ${box(inf==="O2")} Suffocating due to lack of oxygen      ${box(inf==="GAS")} Suffocating due to gas poisoning`;
+    V.E_INF=`${box(inf==="INJ")} ${X("Injured","Yaralanma")}      ${box(inf==="O2")} ${X("Suffocating due to lack of oxygen","Oksijen yetersizliğinden boğulma")}      ${box(inf==="GAS")} ${X("Suffocating due to gas poisoning","Gaz zehirlenmesinden boğulma")}`;
   }
   if(kind==="mob"){
     const m=MOB_SC[ix(c.k,MOB_SC.length)], boat=m.rec==="boat";
-    const turn={W:"WILLIAMSON TURN",A:"ANDERSON TURN",S:"SCHARNOW TURN",N:"- (SHIP AT ANCHOR, NO MANOEUVRE)"}[m.turn]||"-";
-    Object.assign(V,{M1:"YES – SIMULATED",M2:"YES – VHF CH 16 (SIMULATED)",M3:"YES – SIMULATED",M4:turn,M5:"YES",
-      M6:"SIMULATED – HELICOPTER NOT REQUIRED",M7:boat?"YES – RESCUE BOAT LAUNCHED":"NO – SEA STATE UNSAFE, RECOVERY FROM SHIP'S SIDE",
-      M8:"YES",M9:"CASUALTY TREATED ON BOARD – TRANSFER NOT NECESSARY",M10:"YES",M11:"YES – SIMULATED",M12:"YES",
-      M13:"NOT NECESSARY",M14:"SIMULATED",M15:"YES",M16:"YES – READY",M17:c.wx||"-",M18:"YES",M19:"YES"});
+    const turn=E?({W:"WILLIAMSON TURN",A:"ANDERSON TURN",S:"SCHARNOW TURN",N:"- (SHIP AT ANCHOR, NO MANOEUVRE)"}[m.turn]||"-"):({W:"WILLIAMSON DÖNÜŞÜ",A:"ANDERSON DÖNÜŞÜ",S:"SCHARNOW DÖNÜŞÜ",N:"- (GEMİ DEMİRDE, MANEVRA YOK)"}[m.turn]||"-");
+    const Y=X("YES","EVET"),SIM=X("YES – SIMULATED","EVET – CANLANDIRILDI");
+    Object.assign(V,{M1:SIM,M2:X("YES – VHF CH 16 (SIMULATED)","EVET – VHF KANAL 16 (CANLANDIRILDI)"),M3:SIM,M4:turn,M5:Y,
+      M6:X("SIMULATED – HELICOPTER NOT REQUIRED","CANLANDIRILDI – HELİKOPTER GEREKMEDİ"),M7:boat?X("YES – RESCUE BOAT LAUNCHED","EVET – KURTARMA BOTU İNDİRİLDİ"):X("NO – SEA STATE UNSAFE, RECOVERY FROM SHIP'S SIDE","HAYIR – DENİZ DURUMU UYGUN DEĞİL, BORDADAN KURTARMA"),
+      M8:Y,M9:X("CASUALTY TREATED ON BOARD – TRANSFER NOT NECESSARY","YARALI GEMİDE TEDAVİ EDİLDİ – TAHLİYE GEREKMEDİ"),M10:Y,M11:SIM,M12:Y,
+      M13:X("NOT NECESSARY","GEREKMEDİ"),M14:X("SIMULATED","CANLANDIRILDI"),M15:Y,M16:X("YES – READY","EVET – HAZIR"),M17:c.wx||"-",M18:Y,M19:Y});
   }
   if(kind==="generic"){
     const s=c.time.split("–");
-    V.DTYPE=`${c.title.en} / ${c.title.tr}`;
-    V.INFORM=`Announced on PA and by general alarm at ${s[0]} LT / ${s[0]}'de anons ve genel alarm ile bildirildi`;
-    V.START=s[0]; V.END=s[1]; V.DUR=c.dur+" MIN"; V.ABSENT=val("absduty")||"NA";
+    V.DTYPE=P(c.title);
+    V.INFORM=X(`Announced on PA and by general alarm at ${s[0]} LT`,`${s[0]}'de anons ve genel alarm ile bildirildi`);
+    V.START=s[0]; V.END=s[1]; V.DUR=c.dur+X(" MIN"," DK"); V.ABSENT=val("absduty")||X("NA","YOK");
   }
   if(kind==="training"){
     const trainer=(c.cond.split(/\s+/)[0]||"C/O").toUpperCase().replace(/^C\/O$/,"CHF OFF");
-    const subj="Training on "+c.title.en;
-    const d=`${c.dateStr}\n${c.time}\nWK ${c.week}`;
+    const subj=X("Training on "+c.title.en,"Eğitim: "+c.title.tr);
+    const d=`${c.dateStr}\n${c.time}\n${X("WK","HF")} ${c.week}`;
     const cl=crewList();
     for(let r=1;r<=9;r++){const p=cl[r-1];
       V[`T${r}N`]=p?p.name:""; V[`T${r}R`]=p?p.rank:""; V[`T${r}S`]=p?subj:""; V[`T${r}D`]=p?d:"";
-      V[`T${r}TR`]=p?trainer:""; V[`T${r}Q`]=p?"A":""; V[`T${r}E`]=p?"SUCCESSFUL":"";}
+      V[`T${r}TR`]=p?trainer:""; V[`T${r}Q`]=p?"A":""; V[`T${r}E`]=p?X("SUCCESSFUL","BAŞARILI"):"";}
   }
   return V;
 }
@@ -1305,19 +1317,22 @@ function fillXml(xml,V){
 }
 async function downloadWord(){
   if(typeof JSZip==="undefined"){try{await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="jszip.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}catch(e){toast("Word için uygulamayı bir kez internetle aç");return}}
-  const kind=formKind();
+  const kind=formKind(), langs=copyLang==="both"?["en","tr"]:[copyLang];
   try{
     const buf=await (await fetch("forms/"+kind+".docx")).arrayBuffer();
-    const zip=await JSZip.loadAsync(buf), V=formValues(kind);
-    for(const name of Object.keys(zip.files).filter(n=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(n))){
-      zip.file(name,fillXml(await zip.file(name).async("string"),V));
-    }
-    const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
     const d=getDate(), iso=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`${FORM_NAME[kind]}_${iso}.docx`; document.body.appendChild(a); a.click();
-    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
-    const mk=markCurrentDone(); toast(`Word indirildi: ${FORM_LABEL[kind]}`+(mk?". Planda işaretlendi.":""));
-    if(!val("msn")||!val("voy")) setTimeout(()=>toast("İpucu: Gemi bilgilerinde sefer no ve isimleri doldur"),2200);
+    for(const lg of langs){
+      const zip=await JSZip.loadAsync(buf), V=formValues(kind,lg);
+      for(const name of Object.keys(zip.files).filter(n=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(n))){
+        zip.file(name,fillXml(await zip.file(name).async("string"),V));
+      }
+      const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`${FORM_NAME[kind]}_${iso}_${lg.toUpperCase()}.docx`; document.body.appendChild(a); a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
+      if(langs.length>1) await new Promise(r=>setTimeout(r,900));
+    }
+    toast(langs.length>1?"İngilizce ve Türkçe Word indirildi":(langs[0]==="en"?"İngilizce":"Türkçe")+" Word indirildi");
+    if(!val("msn")||!val("voy")) setTimeout(()=>toast("Ayarlar'da sefer no ve isimleri doldurursan forma yazılır"),2200);
   }catch(e){toast("Word oluşturulamadı: "+e.message)}
 }
 
@@ -1340,7 +1355,9 @@ function selectTab(t){tab=t;const rec=t==="drill"||t==="train";
   render();window.scrollTo(0,0)}
 $("tabHome").onclick=()=>selectTab("home");$("tabPlan").onclick=()=>selectTab("plan");$("tabSet").onclick=()=>selectTab("set");
 $("backBtn").onclick=()=>selectTab("home");
-$("homeBody").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)openRecord(b.dataset.go)});
+$("homeBody").addEventListener("click",e=>{const t=e.target.closest("[data-tog]");if(t){const id=t.dataset.tog,was=!!doneMap()[id];setDone(id,!was);renderHome();toast(was?"İşaret kaldırıldı":"Yapıldı olarak işaretlendi");return}
+  const b=e.target.closest("[data-go]");if(b)openRecord(b.dataset.go)});
+$("doneBar").addEventListener("click",e=>{if(!e.target.closest("button"))return;const id=currentPlanId();if(!id)return;const was=!!doneMap()[id];setDone(id,!was);renderDoneBar();toast(was?"İşaret kaldırıldı":"Yapıldı olarak işaretlendi")});
 $("homeBody").addEventListener("change",e=>{if(e.target.id==="homeDate"){$("date").value=e.target.value;renderHome()}});
 $("langSeg").onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;copyLang=b.dataset.l;store.set("tp_lang",copyLang);$("langSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))};
 $("cpCopy").onclick=()=>copy(copyLang);
