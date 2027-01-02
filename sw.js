@@ -1,4 +1,4 @@
-const C="dg-talim-v10";
+const C="dg-talim-v11";
 const CORE=["./","index.html","manifest.webmanifest","icons/icon-32.png","icons/icon-180.png","icons/icon-192.png"];
 const LATER=["jszip.min.js","forms/fire.docx","forms/abandon.docx","forms/steering.docx","forms/oil.docx","forms/enclosed.docx","forms/mob.docx","forms/generic.docx","forms/training.docx"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});

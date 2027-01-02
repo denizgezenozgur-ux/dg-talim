@@ -123,7 +123,9 @@ details.more[open]{padding-bottom:14px}
 
 /* bottom bars */
 .tabbar,.copybar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabbar .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabbar .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tdot{width:12px;height:12px;border-radius:50%;background:#C9D0D7}.tdot.soon{background:var(--warn)}.tdot.late{background:var(--brand)}.tdot.none{background:none;border:2px solid #C9D0D7}
+.tdays{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.tdays.soon{color:var(--warn);font-weight:600}.tdays.late{color:var(--brand);font-weight:600}.tdays.none{color:var(--brand)}
 .tabbar button{min-height:var(--tabh);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--muted);cursor:pointer}
 .tabbar svg{width:24px;height:24px}
 .tabbar button[aria-selected="true"]{color:var(--brand)}
@@ -210,8 +212,13 @@ details.more[open]{padding-bottom:14px}
     <div id="planBody"></div>
   </section>
 
+  <section id="trackView" hidden>
+    <div class="phead"><h2>Takip</h2><p>Her talimin son yapıldığı tarih ve sonraki tarih. Uygulamada işaretlediklerin kendiliğinden gelir; öncesini dokunup elle gir.</p></div>
+    <div id="trackBody"></div>
+  </section>
+
   <section id="setView" hidden>
-    <div class="phead"><h2>Ayarlar</h2><p>Kayıtlara ve şirket formlarına yazılır. Yalnızca bu cihazda saklanır.</p></div>
+    <div class="phead"><h2>Ayarlar</h2><p>Kayıtlara ve şirket formlarına yazılır. Yalnızca bu cihazda saklanır; yedek kodu işaretleri ve takip tarihlerini de içerir.</p></div>
     <div id="shipDetails">
       <div class="gh">Gemi</div>
       <div class="form">
@@ -251,6 +258,7 @@ details.more[open]{padding-bottom:14px}
 <nav class="tabbar" id="tabbar" aria-label="Bölümler"><div class="in">
   <button id="tabHome" type="button" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14.5l2 2 4-4" stroke-linecap="round"/></svg>Bu hafta</button>
   <button id="tabPlan" type="button" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="18" r="1.3"/></svg>Plan</button>
+  <button id="tabTrack" type="button" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4.5l3 2M9.5 2.5h5"/></svg>Takip</button>
   <button id="tabSet" type="button" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2 1.2M17.8 15.3l2 1.2M4.2 16.5l2-1.2M17.8 8.7l2-1.2" stroke-linecap="round"/><circle cx="12" cy="12" r="7"/></svg>Ayarlar</button>
 </div></nav>
 
@@ -263,9 +271,10 @@ details.more[open]{padding-bottom:14px}
 </div></div>
 <div class="toast" id="toast" hidden>Kopyalandı</div>
 <div class="sheet" id="sheet" hidden><div class="shbox" role="dialog" aria-modal="true" aria-labelledby="shTitle">
-  <h3 id="shTitle"></h3><label class="f">Yapıldığı tarih<input type="date" id="shDate"></label>
+  <h3 id="shTitle"></h3><label class="f" id="shLbl">Yapıldığı tarih<input type="date" id="shDate"></label>
+  <p class="note" id="shNote" hidden></p>
   <button type="button" class="shok" id="shOk">Yapıldı olarak işaretle</button>
-  <div class="shrow"><button type="button" id="shDel" hidden>İşareti kaldır</button><button type="button" id="shNo">Vazgeç</button></div></div></div>
+  <div class="shrow"><button type="button" id="shDel" hidden>İşareti kaldır</button><button type="button" id="shExtra" hidden></button><button type="button" id="shNo">Vazgeç</button></div></div></div>
 <div class="upd" id="upd" hidden><span>Yeni sürüm hazır.</span><button type="button" id="updBtn">Yenile</button></div>
 
 <script>
@@ -947,8 +956,11 @@ const DONE_KEY="tp_done";
 function doneMap(){try{return JSON.parse(store.get(DONE_KEY)||"{}")}catch(e){return {}}}
 const isoD=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function setDone(id,v,day){const m=doneMap();if(v)m[id]=day||isoD(new Date());else delete m[id];store.set(DONE_KEY,JSON.stringify(m))}
-function openDoneSheet(o){const sh=$("sheet");$("shTitle").textContent=o.title;$("shDate").value=o.done||o.def;
-  $("shOk").textContent=o.done?"Tarihi kaydet":"Yapıldı olarak işaretle";$("shDel").hidden=!o.done;sh.hidden=false;sh._o=o}
+function openSheet(o){const sh=$("sheet");$("shTitle").textContent=o.title;$("shLbl").firstChild.textContent=o.label||"Yapıldığı tarih";$("shDate").value=o.value||"";
+  $("shOk").textContent=o.okText;$("shDel").textContent=o.delText||"";$("shDel").hidden=!o.delText;$("shNote").textContent=o.note||"";$("shNote").hidden=!o.note;
+  $("shExtra").textContent=o.extra||"";$("shExtra").hidden=!o.extra;sh.hidden=false;sh._o=o}
+function openDoneSheet(o){openSheet({title:o.title,label:"Yapıldığı tarih",value:o.done||o.def,okText:o.done?"Tarihi kaydet":"Yapıldı olarak işaretle",delText:o.done?"İşareti kaldır":"",
+  onOk:v=>{setDone(o.id,true,v);o.after&&o.after();toast(`Yapıldı: ${+v.slice(8,10)} ${MON_S[+v.slice(5,7)-1]}`)},onDel:()=>{setDone(o.id,false);o.after&&o.after();toast("İşaret kaldırıldı")}})}
 function closeSheet(){$("sheet").hidden=true}
 const mm=m=>String(m+1).padStart(2,"0");
 function weeksOfMonth(y,m){const out=[];const d=new Date(y,m,1);while(d.getDay()!==4)d.setDate(d.getDate()+1);while(d.getMonth()===m){const w=isoWeek(d);const mon=new Date(d);mon.setDate(d.getDate()-3);out.push({w,mon:new Date(mon)});d.setDate(d.getDate()+7)}return out}
@@ -1028,6 +1040,46 @@ function openRecord(go){
   if(go==="any"){selectTab("drill");setTimeout(()=>$("drillSel").focus(),50);return}
   drillId=go.slice(2);areaOverride="auto";selectTab("drill");
 }
+/* ---------------- TRACKING: last done / next due ---------------- */
+const LAST_KEY="tp_last";
+function lastManual(){try{return JSON.parse(store.get(LAST_KEY)||"{}")}catch(e){return {}}}
+function setLastManual(k,v){const m=lastManual();if(v)m[k]=v;else delete m[k];store.set(LAST_KEY,JSON.stringify(m))}
+function autoLast(k){const dm=doneMap();let best="";for(const [id,v] of Object.entries(dm)){const ok=k==="train"?/^\d{4}-W\d\d$/.test(id):id.endsWith("-"+k);if(ok&&v>best)best=v}return best}
+function lastOf(k){const a=autoLast(k),m=lastManual()[k]||"";return a>m?{d:a,src:"app"}:m?{d:m,src:"man"}:{d:"",src:""}}
+const pD=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+function addIv(s,iv){const d=pD(s);if(iv==="W"){d.setDate(d.getDate()+7);return d}const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+iv);const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,dim));return d}
+const fmtS=d=>`${d.getDate()} ${MON_S[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():""}`;
+function trackItems(){
+  const it=Object.entries(DRILLS).map(([k,x])=>({k,name:x.tr,iv:x.iv,isps:x.cat==="isps"}));
+  it.splice(2,0,{k:"train",name:"Haftalık eğitim",iv:"W"});
+  const t0=new Date();t0.setHours(0,0,0,0);
+  return it.map(o=>{const L=lastOf(o.k);if(!L.d)return Object.assign(o,{last:"",days:null});
+    const nx=addIv(L.d,o.iv);return Object.assign(o,{last:L.d,src:L.src,next:nx,days:Math.round((nx-t0)/864e5)})});
+}
+function trow(o){
+  let sub,right="",cls="";
+  if(!o.last){sub="Son tarih girilmemiş";right="Gir";cls="none"}
+  else{sub=`Son ${fmtS(pD(o.last))}, sonraki ${fmtS(o.next)}`;
+    if(o.days<0){right=`${-o.days} gün geçti`;cls="late"}else if(o.days===0){right="Bugün";cls="soon"}else{right=`${o.days} gün`;cls=o.days<=7?"soon":""}}
+  return `<div class="row"><span class="stb"><span class="tdot ${cls}"></span></span><button class="rowm" type="button" data-trk="${o.k}"><span class="rt"><b>${esc(o.name)}</b><small>${esc(sub)}</small></span><span class="tdays ${cls}">${right}</span>${CHEV}</button></div>`}
+function renderTrack(){
+  const all=trackItems(),late=all.filter(o=>o.last&&o.days<0).sort((a,b)=>a.days-b.days),soon=all.filter(o=>o.last&&o.days>=0&&o.days<=7).sort((a,b)=>a.days-b.days),
+    later=all.filter(o=>o.last&&o.days>7).sort((a,b)=>a.days-b.days),none=all.filter(o=>!o.last);
+  const grp=(t,a)=>a.length?`<div class="gh">${t}</div><div class="list">${a.map(trow).join("")}</div>`:"";
+  $("trackBody").innerHTML=(late.length+soon.length+later.length===0?`<p class="psum">Henüz tarih yok. Aşağıdaki talimlere dokunup son yapıldıkları tarihi gir. Bundan sonra uygulamada işaretlediklerin buraya kendiliğinden gelir.</p>`:"")
+    +grp("Tarihi geçenler",late)+grp("Önümüzdeki 7 gün",soon)+grp("Sonra",later)+grp("Tarihi girilmemiş",none);
+}
+function openTrackSheet(k){
+  const o=trackItems().find(x=>x.k===k),a=autoLast(k),m=lastManual()[k]||"";
+  openSheet({title:o.name,label:"Son yapıldığı tarih",value:o.last||isoD(new Date()),okText:"Kaydet",
+    note:a?`Uygulamada işaretlenen son tarih: ${fmtS(pD(a))}. Daha eski bir tarih girersen bu tarih geçerli kalır.`:"Bu tarih sonraki talim tarihini hesaplamak için kullanılır.",
+    delText:m?"Elle girilen tarihi sil":"",
+    extra:k==="train"?"Eğitimi aç":"Talimi aç",
+    onOk:v=>{setLastManual(k,v);renderTrack();toast("Kaydedildi")},
+    onDel:()=>{setLastManual(k,"");renderTrack();toast("Silindi")},
+    onExtra:()=>openRecord(k==="train"?"t":"d:"+k)});
+}
+
 function currentPlanId(){
   const d=getDate(), m=d.getMonth();
   if(tab==="drill"){const D=DRILLS[drillId]; if(!D.months.includes(m)) return null; return D.iv==="W"?idWeekDrill(d,drillId):idMonth(d,drillId)}
@@ -1138,8 +1190,10 @@ const today=new Date(); $("date").value=today.getFullYear()+"-"+pad(today.getMon
 SHIP_F.forEach(k=>{const v=store.get("tp_"+k); if(v) $(k).value=v;});
 if(/github\.io$/.test(location.hostname)){$("moved").hidden=false;$("shipDetails").open=true}else $("shipDetails").open=!store.get("tp_ship");
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-function backupCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(Object.fromEntries(SHIP_F.map(k=>[k,$(k).value]))))))}
-function restoreCode(code){try{const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));SHIP_F.forEach(k=>{if(o[k]!=null){$(k).value=o[k];store.set("tp_"+k,o[k]);}});render();toast("Bilgiler geri yüklendi");}catch(e){toast("Kod okunamadı, tamamını yapıştır")}}
+function backupCode(){const o=Object.fromEntries(SHIP_F.map(k=>[k,$(k).value]));o._done=doneMap();o._last=lastManual();return btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function restoreCode(code){try{const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));SHIP_F.forEach(k=>{if(o[k]!=null){$(k).value=o[k];store.set("tp_"+k,o[k]);}});
+    if(o._done){const m=doneMap();for(const [k,v] of Object.entries(o._done))if(!m[k]||v>m[k])m[k]=v;store.set(DONE_KEY,JSON.stringify(m))}
+    if(o._last){const m=lastManual();for(const [k,v] of Object.entries(o._last))if(!m[k]||v>m[k])m[k]=v;store.set(LAST_KEY,JSON.stringify(m))}render();toast("Bilgiler geri yüklendi");}catch(e){toast("Kod okunamadı, tamamını yapıştır")}}
 
 $("drillSel").innerHTML=[["Talimler",x=>x.cat!=="isps"],["ISPS talimleri",x=>x.cat==="isps"]].map(([g,f])=>`<optgroup label="${g}">`+Object.entries(DRILLS).filter(([k,d])=>f(d)).map(([k,d])=>`<option value="${k}">${d.tr} (${d.en})</option>`).join("")+"</optgroup>").join("");
 $("topicSel").innerHTML=`<option value="auto">Otomatik (haftaya göre)</option>`+TOPICS.map((t,i)=>`<option value="${i}">${i+1}. ${t.t.tr}</option>`).join("");
@@ -1158,6 +1212,7 @@ function render(){
   if(tab==="home"){renderHome();return;}
   if(tab==="plan"){renderPlan();return;}
   if(tab==="set"){return;}
+  if(tab==="track"){renderTrack();return;}
   let r, title, kind;
   if(tab==="drill"){
     $("monthLabel").textContent=`${MONTHS_TR[mo]} ayının talimleri`;
@@ -1362,16 +1417,16 @@ function copy(lang){
   try{navigator.clipboard.writeText(txt).then(()=>{$("fallback").hidden=true;const mk=markCurrentDone();toast((lang==="both"?"İki dilde":lang==="en"?"İngilizce":"Türkçe")+" kopyalandı"+(mk?". Planda işaretlendi.":""))},fb)}catch(e){fb()}
 }
 
-const TITLES={home:"Talim ve eğitim",drill:"Talim kaydı",train:"Eğitim kaydı",plan:"Plan",set:"Ayarlar"};
+const TITLES={home:"Talim ve eğitim",drill:"Talim kaydı",train:"Eğitim kaydı",plan:"Plan",track:"Takip",set:"Ayarlar"};
 let copyLang="both";
 function selectTab(t){tab=t;const rec=t==="drill"||t==="train";
-  $("homeView").hidden=t!=="home";$("recView").hidden=!rec;$("planPanel").hidden=t!=="plan";$("setView").hidden=t!=="set";
+  $("homeView").hidden=t!=="home";$("recView").hidden=!rec;$("planPanel").hidden=t!=="plan";$("trackView").hidden=t!=="track";$("setView").hidden=t!=="set";
   $("drillPanel").hidden=t!=="drill";$("trainPanel").hidden=t!=="train";
   $("tabbar").hidden=rec;$("copybar").hidden=!rec;$("backBtn").hidden=!rec;$("logo").hidden=rec;
-  [["home","tabHome"],["plan","tabPlan"],["set","tabSet"]].forEach(([k,b])=>$(b).setAttribute("aria-selected",String(k===t||(rec&&k==="home"))));
+  [["home","tabHome"],["plan","tabPlan"],["track","tabTrack"],["set","tabSet"]].forEach(([k,b])=>$(b).setAttribute("aria-selected",String(k===t||(rec&&k==="home"))));
   $("barTitle").textContent=TITLES[t];if(!rec)$("fallback").hidden=true;
   render();window.scrollTo(0,0)}
-$("tabHome").onclick=()=>selectTab("home");$("tabPlan").onclick=()=>selectTab("plan");$("tabSet").onclick=()=>selectTab("set");
+$("tabHome").onclick=()=>selectTab("home");$("tabPlan").onclick=()=>selectTab("plan");$("tabSet").onclick=()=>selectTab("set");$("tabTrack").onclick=()=>selectTab("track");
 $("backBtn").onclick=()=>selectTab("home");
 $("homeBody").addEventListener("click",e=>{const t=e.target.closest("[data-tog]");if(t){const id=t.dataset.tog;openDoneSheet({id,title:t.dataset.title,def:$("date").value,done:doneMap()[id],after:renderHome});return}
   const b=e.target.closest("[data-go]");if(b)openRecord(b.dataset.go)});
@@ -1383,8 +1438,10 @@ addEventListener("scroll",()=>$("bar").classList.toggle("scrolled",scrollY>4),{p
 $("planBody").addEventListener("change",e=>{const c=e.target.closest("[data-pid]");if(!c)return;const id=c.dataset.pid,done=doneMap()[id];c.checked=!!done;
   const li=c.closest("li"),t=li.querySelector(".pl").cloneNode(true);t.querySelectorAll("small").forEach(x=>x.remove());
   openDoneSheet({id,title:t.textContent.trim(),def:c.dataset.def,done,after:renderPlan})});
-$("shOk").onclick=()=>{const o=$("sheet")._o,v=$("shDate").value;if(!v){$("shDate").focus();return}setDone(o.id,true,v);closeSheet();o.after&&o.after();toast(`Yapıldı: ${+v.slice(8,10)} ${MON_S[+v.slice(5,7)-1]}`)};
-$("shDel").onclick=()=>{const o=$("sheet")._o;setDone(o.id,false);closeSheet();o.after&&o.after();toast("İşaret kaldırıldı")};
+$("shOk").onclick=()=>{const o=$("sheet")._o,v=$("shDate").value;if(!v){$("shDate").focus();return}closeSheet();o.onOk(v)};
+$("shDel").onclick=()=>{const o=$("sheet")._o;closeSheet();o.onDel&&o.onDel()};
+$("shExtra").onclick=()=>{const o=$("sheet")._o;closeSheet();o.onExtra&&o.onExtra()};
+$("trackBody").addEventListener("click",e=>{const b=e.target.closest("[data-trk]");if(b)openTrackSheet(b.dataset.trk)});
 $("shNo").onclick=closeSheet;$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
 $("planBody").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;openFromPlan(b.dataset.open,b.dataset.key,+b.dataset.m,+b.dataset.w)});
