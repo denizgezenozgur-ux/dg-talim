@@ -130,6 +130,8 @@ details.more[open]{padding-bottom:14px}
 .copybar .sec{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:16px;cursor:pointer}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:7;max-width:90vw}
 #fallback{display:block;width:calc(100% - 24px);margin:12px;min-height:160px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.upd{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh) + 12px + env(safe-area-inset-bottom,0px));z-index:8;max-width:696px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:12px;background:var(--ink);color:#fff;font-size:15px}
+.upd span{flex:1}.upd button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
 .moved{margin:12px;padding:12px;border-radius:12px;background:#FFF4E2;font-size:14px}
 
 /* yearly plan */
@@ -247,8 +249,8 @@ details.more[open]{padding-bottom:14px}
   <button class="sec" id="cpWord" type="button">Word</button>
 </div></div>
 <div class="toast" id="toast" hidden>Kopyalandı</div>
+<div class="upd" id="upd" hidden><span>Yeni sürüm hazır.</span><button type="button" id="updBtn">Yenile</button></div>
 
-<script src="jszip.min.js"></script>
 <script>
 const T=(en,tr)=>({en,tr});
 const S=(w,en,tr)=>({w,en,tr});
@@ -1302,7 +1304,7 @@ function fillXml(xml,V){
     return `<w:t xml:space="preserve">${v}</w:t>`;}).replace(/\{\{([A-Z0-9_]+)\}\}/g,(m,k)=>xesc(V[k]!=null?V[k]:"").replace(/[\n\t]/g," "));
 }
 async function downloadWord(){
-  if(typeof JSZip==="undefined"){toast("Word modülü yüklenemedi");return}
+  if(typeof JSZip==="undefined"){try{await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="jszip.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}catch(e){toast("Word için uygulamayı bir kez internetle aç");return}}
   const kind=formKind();
   try{
     const buf=await (await fetch("forms/"+kind+".docx")).arrayBuffer();
@@ -1360,6 +1362,8 @@ if(!$("date").value){const t=new Date();$("date").value=`${t.getFullYear()}-${pa
 selectTab("home");
 </script>
 
-<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}</script>
+<script>if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let shown=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||shown)return;shown=true;const u=document.getElementById("upd");u.hidden=false;document.getElementById("updBtn").onclick=()=>location.reload()});
+addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{r.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update()})}).catch(()=>{}))}</script>
 </body>
 </html>
