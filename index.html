@@ -135,6 +135,13 @@ details.more[open]{padding-bottom:14px}
 .copybar .sec{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:16px;cursor:pointer}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:7;max-width:90vw}
 #fallback{display:block;width:calc(100% - 24px);margin:12px;min-height:160px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(30,42,58,.35);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.shbox{width:100%;max-width:520px;background:var(--surface);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.shbox h3{margin:0;font-size:18px;font-weight:600}
+.shok{display:block;width:100%;min-height:48px;margin-top:14px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.shrow{display:flex;gap:8px;margin-top:8px}.shrow button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:15px;cursor:pointer}
+#shDel{color:var(--brand)}
 .upd{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh) + 12px + env(safe-area-inset-bottom,0px));z-index:8;max-width:696px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:12px;background:var(--ink);color:#fff;font-size:15px}
 .upd span{flex:1}.upd button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
 .moved{margin:12px;padding:12px;border-radius:12px;background:#FFF4E2;font-size:14px}
@@ -255,6 +262,10 @@ details.more[open]{padding-bottom:14px}
   <button class="sec" id="cpWord" type="button">Word</button>
 </div></div>
 <div class="toast" id="toast" hidden>Kopyalandı</div>
+<div class="sheet" id="sheet" hidden><div class="shbox" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <h3 id="shTitle"></h3><label class="f">Yapıldığı tarih<input type="date" id="shDate"></label>
+  <button type="button" class="shok" id="shOk">Yapıldı olarak işaretle</button>
+  <div class="shrow"><button type="button" id="shDel" hidden>İşareti kaldır</button><button type="button" id="shNo">Vazgeç</button></div></div></div>
 <div class="upd" id="upd" hidden><span>Yeni sürüm hazır.</span><button type="button" id="updBtn">Yenile</button></div>
 
 <script>
@@ -934,11 +945,18 @@ const ATTACH={enclosed:T("Enclosed space entry permit and risk assessment.","Kap
 const SHIP_F=["ship","cond","pos","wx","voy","msn","con","cen","npart","absduty","crewlist"];
 const DONE_KEY="tp_done";
 function doneMap(){try{return JSON.parse(store.get(DONE_KEY)||"{}")}catch(e){return {}}}
-function setDone(id,v){const m=doneMap();if(v)m[id]=new Date().toISOString().slice(0,10);else delete m[id];store.set(DONE_KEY,JSON.stringify(m))}
+const isoD=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function setDone(id,v,day){const m=doneMap();if(v)m[id]=day||isoD(new Date());else delete m[id];store.set(DONE_KEY,JSON.stringify(m))}
+function openDoneSheet(o){const sh=$("sheet");$("shTitle").textContent=o.title;$("shDate").value=o.done||o.def;
+  $("shOk").textContent=o.done?"Tarihi kaydet":"Yapıldı olarak işaretle";$("shDel").hidden=!o.done;sh.hidden=false;sh._o=o}
+function closeSheet(){$("sheet").hidden=true}
 const mm=m=>String(m+1).padStart(2,"0");
 function weeksOfMonth(y,m){const out=[];const d=new Date(y,m,1);while(d.getDay()!==4)d.setDate(d.getDate()+1);while(d.getMonth()===m){const w=isoWeek(d);const mon=new Date(d);mon.setDate(d.getDate()-3);out.push({w,mon:new Date(mon)});d.setDate(d.getDate()+7)}return out}
 const planId=(y,m,kind,key)=>kind==="t"?`${y}-W${pad(key)}`:`${y}-${mm(m)}-${key}`;
 function fmtD(d){return pad(d.getDate())+"."+pad(d.getMonth()+1)}
+function planDef(i,y,m){const t=new Date();
+  if(i.t==="t"||i.t==="w"){const a=new Date(i.mon),z=new Date(i.mon);z.setDate(z.getDate()+6);return t>=a&&t<=z?isoD(t):isoD(a)}
+  return t.getFullYear()===y&&t.getMonth()===m?isoD(t):`${y}-${mm(m)}-01`}
 function renderPlan(){
   const d=getDate(), y=d.getFullYear(), cm=d.getMonth(), done=doneMap();
   let tot=0, ok=0, html="";
@@ -952,7 +970,7 @@ function renderPlan(){
     const n=items.filter(i=>done[i.id]).length; tot+=items.length; ok+=n;
     const li=i=>{const chk=!!done[i.id];
       const lab=i.t==="t"?`${i.w}. hafta: ${esc(TOPICS[(i.w-1)%26].t.tr)}`:i.t==="w"?`${i.w}. hafta: ${esc(i.x.tr)}${i.k==="fire"?` <small>${esc(FIRE_AREAS[(i.w-1)%4].n.tr)}</small>`:""}`:`${esc(i.x.tr)}${i.t==="i"?"":` <small>${IV_TXT[i.x.iv].toLowerCase()}</small>`}`;
-      return `<li class="${chk?"ok":""}"><label class="pc"><input type="checkbox" data-pid="${i.id}" ${chk?"checked":""}></label><button class="pl" data-open="${i.t}" data-key="${i.t==="t"?i.w:i.k}" data-w="${i.w||""}" data-m="${m}">${lab}</button>${chk?`<span class="pd">${+done[i.id].slice(8,10)} ${MON_S[+done[i.id].slice(5,7)-1]}</span>`:""}</li>`};
+      return `<li class="${chk?"ok":""}"><label class="pc"><input type="checkbox" data-pid="${i.id}" data-def="${planDef(i,y,m)}" ${chk?"checked":""}></label><button class="pl" data-open="${i.t}" data-key="${i.t==="t"?i.w:i.k}" data-w="${i.w||""}" data-m="${m}">${lab}</button>${chk?`<span class="pd">${+done[i.id].slice(8,10)} ${MON_S[+done[i.id].slice(5,7)-1]}</span>`:""}</li>`};
     html+=`<details class="pm${m===cm?" cur":""}" ${m===cm?"open":""}><summary><span>${MONTHS_TR[m]} ${y}</span><span class="pn ${n===items.length?"full":m<cm&&n<items.length?"late":""}">${n}/${items.length}</span></summary>
       <div class="pg"><div class="ph">Haftalık talimler</div><ul>${wItems.map(li).join("")}</ul>
       <div class="ph">Aylık ve dönemsel talimler</div><ul>${sms.map(([k,x])=>li({id:planId(y,m,"d",k),k,x,t:"d"})).join("")}</ul>
@@ -979,7 +997,7 @@ function idWeekTrain(d){const o=weekInfoOf(d);return `${o.y}-W${pad(o.w)}`}
 function idMonth(d,k){return `${d.getFullYear()}-${mm(d.getMonth())}-${k}`}
 function doneTxt(v){return `Yapıldı, ${+v.slice(8,10)} ${MON_S[+v.slice(5,7)-1]}`}
 function rangeTxt(o){const a=o.mon,b=o.sun;return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MONTHS_TR[b.getMonth()]} ${b.getFullYear()}`:`${a.getDate()} ${MONTHS_TR[a.getMonth()]} – ${b.getDate()} ${MONTHS_TR[b.getMonth()]} ${b.getFullYear()}`}
-function hrow(go,st,title,sub,late,id){return `<div class="row">${id?`<button class="stb" type="button" data-tog="${id}" aria-label="${st?"Yapıldı işaretini kaldır":"Yapıldı olarak işaretle"}"><span class="st${st?" done":late?" late":""}"></span></button>`:`<span class="stb"></span>`}<button class="rowm" type="button" data-go="${go}"><span class="rt"><b>${esc(title)}</b>${sub?`<small class="${late&&!st?"late":""}">${esc(sub)}</small>`:""}</span>${CHEV}</button></div>`}
+function hrow(go,st,title,sub,late,id){return `<div class="row">${id?`<button class="stb" type="button" data-tog="${id}" data-title="${esc(title)}" aria-label="${st?"Yapıldı işaretini kaldır":"Yapıldı olarak işaretle"}"><span class="st${st?" done":late?" late":""}"></span></button>`:`<span class="stb"></span>`}<button class="rowm" type="button" data-go="${go}"><span class="rt"><b>${esc(title)}</b>${sub?`<small class="${late&&!st?"late":""}">${esc(sub)}</small>`:""}</span>${CHEV}</button></div>`}
 function renderHome(){
   const d=getDate(), o=weekInfoOf(d), mo=d.getMonth(), done=doneMap(), z=(o.w-1)%4;
   const zn=[["Ambar","Ambarlar"],["Yaşam","Yaşam mahalli"],["Makine","Makine dairesi"],["Güverte","Güverte"]];
@@ -1016,10 +1034,10 @@ function currentPlanId(){
   if(tab==="train"){const w=isoWeek(d); if(topicOverride!=="auto"&&+topicOverride!==(w-1)%26) return null; return idWeekTrain(d)}
   return null;
 }
-function markCurrentDone(){const id=currentPlanId(); if(!id) return false; const was=!!doneMap()[id]; if(!was) setDone(id,true); renderDoneBar(); return !was}
+function markCurrentDone(){const id=currentPlanId(); if(!id) return false; const was=!!doneMap()[id]; if(!was) setDone(id,true,isoD(getDate())); renderDoneBar(); return !was}
 function renderDoneBar(){const el=$("doneBar"),id=currentPlanId();if(!id){el.hidden=true;return}
   const v=doneMap()[id];el.hidden=false;
-  el.innerHTML=v?`<span class="st done"></span><span class="dtx">${doneTxt(v)}</span><button type="button">İşareti kaldır</button>`:`<span class="st"></span><span class="dtx">Henüz yapılmadı</span><button type="button">Yapıldı olarak işaretle</button>`}
+  el.innerHTML=v?`<span class="st done"></span><span class="dtx">${doneTxt(v)}</span><button type="button">İşareti kaldır</button>`:`<span class="st"></span><span class="dtx">Henüz yapılmadı</span><button type="button">${getDate().getDate()} ${MON_S[getDate().getMonth()]} yapıldı olarak işaretle</button>`}
 
 const IV_TR={W:"HAFTALIK",1:"AYLIK",2:"2 AYLIK",3:"3 AYLIK",6:"6 AYLIK"};
 /* Company schedule 2027: SS-05-I-49/B (SMS drills) and Annual ISPS Drills Programme */
@@ -1355,14 +1373,20 @@ function selectTab(t){tab=t;const rec=t==="drill"||t==="train";
   render();window.scrollTo(0,0)}
 $("tabHome").onclick=()=>selectTab("home");$("tabPlan").onclick=()=>selectTab("plan");$("tabSet").onclick=()=>selectTab("set");
 $("backBtn").onclick=()=>selectTab("home");
-$("homeBody").addEventListener("click",e=>{const t=e.target.closest("[data-tog]");if(t){const id=t.dataset.tog,was=!!doneMap()[id];setDone(id,!was);renderHome();toast(was?"İşaret kaldırıldı":"Yapıldı olarak işaretlendi");return}
+$("homeBody").addEventListener("click",e=>{const t=e.target.closest("[data-tog]");if(t){const id=t.dataset.tog;openDoneSheet({id,title:t.dataset.title,def:$("date").value,done:doneMap()[id],after:renderHome});return}
   const b=e.target.closest("[data-go]");if(b)openRecord(b.dataset.go)});
-$("doneBar").addEventListener("click",e=>{if(!e.target.closest("button"))return;const id=currentPlanId();if(!id)return;const was=!!doneMap()[id];setDone(id,!was);renderDoneBar();toast(was?"İşaret kaldırıldı":"Yapıldı olarak işaretlendi")});
+$("doneBar").addEventListener("click",e=>{if(!e.target.closest("button"))return;const id=currentPlanId();if(!id)return;const was=!!doneMap()[id];setDone(id,!was,isoD(getDate()));renderDoneBar();toast(was?"İşaret kaldırıldı":"Yapıldı olarak işaretlendi")});
 $("homeBody").addEventListener("change",e=>{if(e.target.id==="homeDate"){$("date").value=e.target.value;renderHome()}});
 $("langSeg").onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;copyLang=b.dataset.l;store.set("tp_lang",copyLang);$("langSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))};
 $("cpCopy").onclick=()=>copy(copyLang);
 addEventListener("scroll",()=>$("bar").classList.toggle("scrolled",scrollY>4),{passive:true});
-$("planBody").addEventListener("change",e=>{const c=e.target.closest("[data-pid]");if(!c)return;setDone(c.dataset.pid,c.checked);renderPlan()});
+$("planBody").addEventListener("change",e=>{const c=e.target.closest("[data-pid]");if(!c)return;const id=c.dataset.pid,done=doneMap()[id];c.checked=!!done;
+  const li=c.closest("li"),t=li.querySelector(".pl").cloneNode(true);t.querySelectorAll("small").forEach(x=>x.remove());
+  openDoneSheet({id,title:t.textContent.trim(),def:c.dataset.def,done,after:renderPlan})});
+$("shOk").onclick=()=>{const o=$("sheet")._o,v=$("shDate").value;if(!v){$("shDate").focus();return}setDone(o.id,true,v);closeSheet();o.after&&o.after();toast(`Yapıldı: ${+v.slice(8,10)} ${MON_S[+v.slice(5,7)-1]}`)};
+$("shDel").onclick=()=>{const o=$("sheet")._o;setDone(o.id,false);closeSheet();o.after&&o.after();toast("İşaret kaldırıldı")};
+$("shNo").onclick=closeSheet;$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
 $("planBody").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;openFromPlan(b.dataset.open,b.dataset.key,+b.dataset.m,+b.dataset.w)});
 $("monthChips").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;drillId=b.dataset.d;areaOverride="auto";render()};
 $("drillSel").onchange=e=>{drillId=e.target.value;areaOverride="auto";render()};
